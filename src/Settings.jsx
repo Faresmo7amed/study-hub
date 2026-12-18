@@ -1,8 +1,9 @@
 /* eslint-disable react-refresh/only-export-components -- this file also exports shared helpers; moving them out means editing every file that imports them */
 import { useState } from 'react'
-import { clamp, isHttp, normalizeUrl, notify, useStore } from './shared'
+import { DAYS, TYPES, TYPE_KEYS, clamp, isHttp, normalizeUrl, notify, uid, useStore } from './shared'
 import { play } from './sound'
 import { GoogleCalendarSection, NotificationsSection } from './IntegrationsSettings'
+import { runRecurringNow } from './Rewards'
 
 // [key, label, icon, placeholder]
 export const LINK_KINDS = [
@@ -42,6 +43,64 @@ export function SocialLinks() {
                     <span aria-hidden="true">{icon}</span> {label}
                 </a>
             ))}
+        </div>
+    )
+}
+
+
+/* ============================================================
+   Recurring todos
+   This card used to sit on the dashboard. Same behaviour, its home is Settings now.
+   It is not a <form> of its own because it lives inside the settings form, so Enter is handled by hand.
+   ============================================================ */
+function RecurringTodos() {
+    const [list, , update] = useStore('recurring', [])
+    const [text, setText] = useState('')
+    const [type, setType] = useState('task')
+    const [sel, setSel] = useState([0, 1, 2, 3, 4, 5, 6])
+    const items = Array.isArray(list) ? list : []
+
+    const add = () => {
+        const v = text.trim()
+        if (!v || !sel.length) return
+        update(d => { (Array.isArray(d) ? d : []).push({ id: uid(), text: v, type, days: [...sel].sort(), last: '' }) })
+        setText('')
+        play('add')
+        setTimeout(runRecurringNow, 50)
+    }
+    const label = days => (days.length === 7 ? 'Every day' : days.map(i => DAYS[i].slice(0, 3)).join(', '))
+
+    return (
+        <div className="st-recur">
+            <h3 className="st-h">Recurring todos</h3>
+            <p className="muted small" style={{ marginTop: 0 }}>Todos you repeat appear on their days by themselves. Stopping one keeps the todos it already made.</p>
+            <div className="row" style={{ marginBottom: 8, flexWrap: 'nowrap' }}>
+                <input className="grow" value={text} maxLength={120} aria-label="Recurring todo" placeholder="e.g. Review flashcards"
+                    onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); add() } }} />
+                <select value={type} onChange={e => setType(e.target.value)} aria-label="Type" style={{ flex: '0 0 148px' }}>
+                    {TYPE_KEYS.map(k => <option key={k} value={k}>{TYPES[k].icon} {TYPES[k].label}</option>)}
+                </select>
+                <button type="button" className="btn primary" onClick={add} disabled={!text.trim() || !sel.length}>Repeat</button>
+            </div>
+            <div className="seg" role="group" aria-label="Repeat on" style={{ marginBottom: 10 }}>
+                {DAYS.map((name, i) => (
+                    <button type="button" key={name} className={'btn sm' + (sel.includes(i) ? ' on' : '')} aria-pressed={sel.includes(i)} title={name}
+                        onClick={() => setSel(sel.includes(i) ? sel.filter(x => x !== i) : [...sel, i])}>{name.slice(0, 1)}</button>
+                ))}
+            </div>
+            {items.length === 0
+                ? <p className="muted small" style={{ margin: 0 }}>Nothing repeats yet.</p>
+                : (
+                    <ul className="st-recur-list">
+                        {items.map(r => (
+                            <li key={r.id}>
+                                <span className="grow"><b>{r.text}</b><small className="muted">{label(r.days || [])}</small></span>
+                                <button type="button" className="icon-btn" onClick={() => { update(d => d.filter(x => x.id !== r.id)); play('delete') }}
+                                    aria-label={`Stop repeating ${r.text}`} title="Stop repeating (todos already created stay)">×</button>
+                            </li>
+                        ))}
+                    </ul>
+                )}
         </div>
     )
 }
@@ -92,6 +151,8 @@ export function SettingsModal({ onClose }) {
                     <input type="checkbox" checked={heat} onChange={e => setHeat(e.target.checked)} /> Show the study activity graph
                 </label>
 
+                <RecurringTodos />
+
                 <NotificationsSection time={remindAt} onTime={setRemindAt} />
                 <GoogleCalendarSection />
 
@@ -110,7 +171,13 @@ export function SettingsModal({ onClose }) {
                     <button type="button" className="btn" onClick={onClose}>Cancel</button>
                     <button type="submit" className="btn primary">Save settings</button>
                 </div>
-                <style>{`.st-h{font-size:16px;margin:18px 0 8px}.st-h:first-of-type{margin-top:4px}.st-cards{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}`}</style>
+                <style>{`.st-h{font-size:16px;margin:18px 0 8px}.st-h:first-of-type{margin-top:4px}.st-cards{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.st-recur{margin:4px 0 6px}
+.st-recur-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.st-recur-list li{display:flex;gap:8px;align-items:center;padding:7px 10px;border-radius:8px;background:var(--sf2);border:1px solid var(--ln)}
+.st-recur-list li span{display:grid;min-width:0}
+.st-recur-list b{font-size:13px;font-weight:500;overflow-wrap:anywhere}
+.st-recur-list small{font-size:11.5px}`}</style>
             </form>
         </div>
     )

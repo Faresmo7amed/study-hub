@@ -9,7 +9,6 @@ import {
 import { EVENT_COLORS, carryYesterday, openTodoDetails, removeEvent, toggleTodo, toggleEvent} from './todoActions'
 import { ShiftModal, detailsBadge } from './TodoTools'
 import { STREAK_MIN, fmtMin, saveMyGoal } from './StudyGroup'
-import { runRecurringNow } from './Rewards'
 import Contributions from './Heatmap'
 
 const fmtShort = d => d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
@@ -300,56 +299,6 @@ function MyGoalCard() {
     )
 }
 
-function RecurringCard() {
-    const [list, , update] = useStore('recurring', [])
-    const [text, setText] = useState('')
-    const [type, setType] = useState('task')
-    const [sel, setSel] = useState([0, 1, 2, 3, 4, 5, 6])
-    const items = Array.isArray(list) ? list : []
-
-    const add = e => {
-        e.preventDefault()
-        const v = text.trim()
-        if (!v || !sel.length) return
-        update(d => { (Array.isArray(d) ? d : []).push({ id: uid(), text: v, type, days: [...sel].sort(), last: '' }) })
-        setText('')
-        play('add')
-        setTimeout(runRecurringNow, 50)
-    }
-    const label = days => (days.length === 7 ? 'Every day' : days.map(i => DAYS[i].slice(0, 3)).join(', '))
-
-    return (
-        <section className="card side-card" aria-label="Recurring todos">
-            <h3>Recurring todos</h3>
-            <form className="wk-add" onSubmit={add}>
-                <input value={text} onChange={e => setText(e.target.value)} placeholder="e.g. Review flashcards" aria-label="Recurring todo" maxLength={120} />
-                <div className="seg" role="group" aria-label="Repeat on">
-                    {DAYS.map((name, i) => (
-                        <button type="button" key={name} className={'btn sm' + (sel.includes(i) ? ' on' : '')} aria-pressed={sel.includes(i)} title={name}
-                            onClick={() => setSel(sel.includes(i) ? sel.filter(x => x !== i) : [...sel, i])}>{name.slice(0, 1)}</button>
-                    ))}
-                </div>
-                <div className="row">
-                    <select value={type} onChange={e => setType(e.target.value)} aria-label="Type" style={{ flex: 1 }}>
-                        {TYPE_KEYS.map(k => <option key={k} value={k}>{TYPES[k].icon} {TYPES[k].label}</option>)}
-                    </select>
-                    <button className="btn sm primary" type="submit" disabled={!text.trim() || !sel.length}>Repeat</button>
-                </div>
-            </form>
-            {items.length === 0 ? <p className="muted small" style={{ margin: 0 }}>Todos you repeat appear on their days by themselves.</p> : (
-                <ul className="rc-list">
-                    {items.map(r => (
-                        <li key={r.id}>
-                            <span className="grow"><b>🔁 {r.text}</b><small className="muted">{label(r.days || [])}</small></span>
-                            <button className="icon-btn" onClick={() => { update(d => d.filter(x => x.id !== r.id)); play('delete') }} aria-label={`Stop repeating ${r.text}`} title="Stop repeating (todos already created stay)">×</button>
-                        </li>
-                    ))}
-                </ul>
-            )}
-        </section>
-    )
-}
-
 /* ============================================================
    Weekly board (Saturday to Friday)
    ============================================================ */
@@ -362,14 +311,6 @@ function TodoItem({ todo, day, onToggle, onEdit, onDelete, onDropOn, onShift, on
     const meta = TYPES[todo.type] || TYPES.task
     const hasLink = isHttp(todo.link || '')
     const badge = detailsBadge(todo)
-    const extras = (
-        <>
-            <button className="icon-btn td-open" onClick={() => openTodoDetails(todo.id)} aria-label={`Open details of ${todo.text}`} title="Open details window">Open</button>
-            <button className="icon-btn td-open" onClick={() => onShift(todo)} aria-label={`Move ${todo.text} to another day`} title="Move to another day">→</button>
-            <button className="icon-btn td-open" onClick={() => onDup(todo)} aria-label={`Duplicate ${todo.text}`} title="Duplicate this todo">⧉</button>
-        </>
-    )
-
     const startEdit = () => {
         setDraft(todo.text)
         setLinkDraft(todo.link || '')
@@ -414,27 +355,31 @@ function TodoItem({ todo, day, onToggle, onEdit, onDelete, onDropOn, onShift, on
                         <input autoFocus value={draft} onChange={e => setDraft(e.target.value)} aria-label="Edit todo" />
                         <input value={linkDraft} onChange={e => setLinkDraft(e.target.value)} placeholder="Link (optional)" aria-label="Edit link, optional" inputMode="url" maxLength={500} />
                     </div>
-                ) : hasLink ? (
-                    <span className="td-title">
-                        <a className="td-text td-link" href={todo.link} target="_blank" rel="noopener noreferrer" draggable={false} title={todo.link}>{todo.text}</a>
-                        <button className="icon-btn td-pen" onClick={startEdit} aria-label="Edit todo and link" title="Edit">✎</button>
-                        {extras}
-                    </span>
                 ) : (
-                    <span className="td-title">
-                        <button className="td-text" onClick={startEdit} title="Click to edit">{todo.text}</button>
-                        <button className="icon-btn td-pen" onClick={startEdit} aria-label="Edit todo" title="Edit">✎</button>
-                        {extras}
-                    </span>
+                    <>
+                        <div className="td-title">
+                            {hasLink
+                                ? <a className="td-text td-link" href={todo.link} target="_blank" rel="noopener noreferrer" draggable={false} title={todo.link}>{todo.text}</a>
+                                : <button className="td-text" onClick={startEdit} title={todo.text}>{todo.text}</button>}
+                        </div>
+                        <div className="td-meta">
+                            <select className="td-type" value={todo.type} onChange={e => onEdit(todo.id, { type: e.target.value })} style={{ '--c': meta.color }} aria-label="Type">
+                                {TYPE_KEYS.map(k => <option key={k} value={k}>{TYPES[k].icon} {TYPES[k].label}</option>)}
+                            </select>
+                            {badge && <span className="td-pomo" title="Sub-todos done in the details">☑ {badge.done}/{badge.total}</span>}
+                            {todo.pomos > 0 && <span className="td-pomo" title="Focus sessions spent on this todo">🍅 {todo.pomos}</span>}
+                            {todo.rid && <span className="td-pomo" title="Repeats automatically">🔁</span>}
+                            <div className="td-acts">
+                                <button className="icon-btn" onClick={startEdit} aria-label={`Edit ${todo.text}`} title="Edit">✎</button>
+                                <button className="icon-btn" onClick={() => openTodoDetails(todo.id)} aria-label={`Open details of ${todo.text}`} title="Open details">⤢</button>
+                                <button className="icon-btn" onClick={() => onShift(todo)} aria-label={`Move ${todo.text} to another day`} title="Move to another day">→</button>
+                                <button className="icon-btn" onClick={() => onDup(todo)} aria-label={`Duplicate ${todo.text}`} title="Duplicate this todo">⧉</button>
+                                <button className="icon-btn td-x" onClick={() => onDelete(todo.id)} aria-label="Delete todo" title="Delete">×</button>
+                            </div>
+                        </div>
+                    </>
                 )}
-                {badge && <span className="td-pomo" title="Sub-todos done in the details">☑ {badge.done}/{badge.total}</span>}
-                {todo.pomos > 0 && <span className="td-pomo" title="Focus sessions spent on this todo">🍅 {todo.pomos}</span>}
-                {todo.rid && <span className="td-pomo" title="Repeats automatically">🔁</span>}
-                <select className="td-type" value={todo.type} onChange={e => onEdit(todo.id, { type: e.target.value })} style={{ '--c': meta.color }} aria-label="Type">
-                    {TYPE_KEYS.map(k => <option key={k} value={k}>{TYPES[k].icon} {TYPES[k].label}</option>)}
-                </select>
             </div>
-            <button className="icon-btn td-x" onClick={() => onDelete(todo.id)} aria-label="Delete todo">×</button>
         </li>
     )
 }
@@ -704,7 +649,7 @@ function EventModal({ initial, onClose }) {
     )
 }
 
-function CalendarCard() {
+export function CalendarCard() {
     const now = useNow(30000)
     const stats = useStats()
     const [events] = useStore('events', [])
@@ -975,24 +920,21 @@ export default function Dashboard() {
                 <DayCard />
                 <StreakCard />
             </div>
-            <TitleCard />
-            <div id="section-activity" className="dash-fit"><Contributions /></div>
             <nav className="dash-jump" aria-label="Jump to section">
-                <button className="btn sm ghost" onClick={() => jump('section-activity')}>Activity</button>
                 <button className="btn sm ghost" onClick={() => jump('section-week')}>Week</button>
-                <button className="btn sm ghost" onClick={() => jump('section-calendar')}>Calendar</button>
+                <button className="btn sm ghost" onClick={() => jump('section-activity')}>Activity</button>
                 <button className="btn sm ghost" onClick={() => jump('section-database')}>Courses database</button>
             </nav>
             <WeekBoard />
-            <div className="dash-grid">
-                <CalendarCard />
-                <aside className="dash-side">
-                    <Upcoming />
-                    <Pomodoro />
-                    <MyGoalCard />
-                    <WeeklyReview />
-                    <RecurringCard />
-                </aside>
+            <div className="dash-pair">
+                <div id="section-activity" className="dash-fit"><Contributions /></div>
+                <TitleCard />
+            </div>
+            <div className="dash-tools">
+                <Pomodoro />
+                <MyGoalCard />
+                <WeeklyReview />
+                <Upcoming />
             </div>
             <section id="section-database" className="dash-fit"><Database /></section>
         </div>
@@ -1000,134 +942,179 @@ export default function Dashboard() {
 }
 
 const CSS = `
-.ttl{display:grid;gap:12px;border-color:color-mix(in srgb,var(--tc,var(--ln)) 55%,var(--ln))}
-.ttl-head{display:flex;gap:16px;align-items:center}.ttl-head h2{margin:0}.ttl-head p{margin:2px 0 0}
-.ttl-badge{font-size:46px;line-height:1;filter:drop-shadow(0 0 10px color-mix(in srgb,var(--tc,transparent) 60%,transparent))}
-.ttl-tiers{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
-.ttl-tier{display:grid;justify-items:center;gap:1px;padding:8px 4px;border-radius:10px;border:1px solid var(--ln);background:var(--sf2);opacity:.55;text-align:center}
-.ttl-tier span{font-size:22px}.ttl-tier small{color:var(--mu);font-size:11px}
-.ttl-tier.got{opacity:1;border-color:var(--tc);background:color-mix(in srgb,var(--tc) 14%,var(--sf2))}
-.ttl-days{display:flex;gap:3px;flex-wrap:wrap}.ttl-days i{width:14px;height:14px;border-radius:4px;background:var(--ln)}
-.ttl-days i.on{background:var(--ok)}.ttl-days i.today{outline:2px solid var(--ac);outline-offset:1px}
-.ttl-shelf{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.ttl-trophy{font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid var(--tc);background:color-mix(in srgb,var(--tc) 12%,var(--sf2))}
-@media(max-width:640px){.ttl-tiers{grid-template-columns:repeat(3,minmax(0,1fr))}}
-.wr-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.wr-grid div{display:grid;padding:8px;border-radius:8px;background:var(--sf2)}
-.wr-grid b{font:700 18px var(--head)}.wr-grid span{font-size:12px;color:var(--mu)}
-.wr-bars{display:flex;gap:6px;align-items:flex-end;height:54px}.wr-bars div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px}
-.wr-bars i{display:block;width:100%;border-radius:4px 4px 0 0;background:linear-gradient(var(--ac),var(--ok))}.wr-bars small{font-size:10px;color:var(--mu)}
-.rc-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}.rc-list li{display:flex;gap:6px;align-items:center;padding:6px 8px;border-radius:8px;background:var(--sf2)}
-.rc-list li span{display:grid;min-width:0}.rc-list small{font-size:11px}
-.td-pomo{font-size:11px;color:var(--mu);white-space:nowrap}
-.pomo-task{width:100%}
-.wk-search{margin-left:auto;width:170px}.wk-keys{margin:2px 0 6px}.wk-keys kbd{font:600 11px var(--head);padding:1px 6px;border:1px solid var(--ln);border-radius:5px;background:var(--sf2)}
-.dash{max-width:1600px;margin:auto;padding:24px 20px 90px;display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
-.dash-hero{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:20px}
-.dash-jump{display:flex;flex-wrap:wrap;gap:6px;margin:-8px 0 -4px}
-.dash-grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
-.dash-side{display:grid;gap:20px}
-.side-card{padding:18px;display:grid;gap:10px}
-.dash>.card,.dash-hero>.card,.dash-grid>.card,.side-card{animation:rise .4s both}
-.dash-hero>.card:nth-child(2),.dash-side>.card:nth-child(2){animation-delay:.08s}
-.side-card h3{font-size:17px}
-.dc{display:grid;grid-template-columns:1fr auto;gap:8px 28px;padding:26px 28px;position:relative;overflow:hidden;background:radial-gradient(circle at 100% 0,color-mix(in srgb,var(--ac) 14%,transparent),transparent 55%),var(--sf)}
-.dc h1{font-size:46px;line-height:1.05;margin-top:2px}
-.dc-date{font-size:17px;color:var(--mu);margin:2px 0 14px}
-.dc-clock{font:700 38px var(--head);font-variant-numeric:tabular-nums;letter-spacing:.01em;margin:0}
-.dc-meta{display:flex;gap:18px;flex-wrap:wrap;margin-top:8px;color:var(--mu);font-size:14px}
-.dc-meta b{color:var(--tx);font-variant-numeric:tabular-nums}
-.dc-ring{position:relative;width:190px;height:190px;align-self:center}
-.dc-ring svg{width:100%;height:100%}
-.dc-arc{fill:none;stroke:url(#dcg);stroke-width:9;stroke-linecap:round;transform:rotate(-90deg);transform-origin:70px 70px;transition:stroke-dashoffset 1s linear}
-.tick{stroke:var(--ln);stroke-width:2.4;stroke-linecap:round}.tick.on{stroke:var(--ok)}.tick.now{stroke:var(--ac);animation:glow 1.4s ease-in-out infinite}
-.dc-pct{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
-.dc-pct b{font:700 26px var(--head);font-variant-numeric:tabular-nums}.dc-pct span{font-size:12px;color:var(--mu)}
-.dc-quote{grid-column:1/-1;margin:10px 0 0;padding-top:14px;border-top:1px solid var(--ln);display:flex;gap:10px;align-items:flex-start}
-.dc-quote blockquote{margin:0;flex:1;font:italic 500 17px/1.45 var(--head);color:var(--tx)}
-.st{padding:20px 22px;display:grid;gap:16px;align-content:start}
-.st-top{display:flex;gap:16px;align-items:center}
-.flame{width:56px;height:70px;filter:grayscale(1) opacity(.45);flex:none}
-.flame.lit{filter:drop-shadow(0 0 10px rgba(255,140,40,.55));animation:flicker 1.1s ease-in-out infinite;transform-origin:50% 100%}
-.st-num{font:600 18px var(--head)}.st-num b{font-size:44px;line-height:1;margin-right:4px}
-.st-week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
-.st-day{display:grid;justify-items:center;gap:3px}
-.st-day span{width:30px;height:30px;border-radius:50%;border:2px solid var(--ln);display:grid;place-items:center;font-weight:700;font-size:14px;color:#fff}
-.st-day.on span{background:linear-gradient(135deg,var(--ok),color-mix(in srgb,var(--ok) 60%,#fff));border-color:var(--ok);animation:pop .35s both}
-.st-day.today span{border-color:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 25%,transparent)}
-.st-day.on.today span{border-color:var(--ok)}
-.st-day.future{opacity:.5}.st-day small{font-size:11px;color:var(--mu)}
-.st-badges{display:flex;gap:6px;flex-wrap:wrap}
-.st-badge{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;border:1px solid var(--ln);font-size:18px;filter:grayscale(1);opacity:.35;transition:.2s}
-.st-badge.got{filter:none;opacity:1;background:var(--sf2);border-color:var(--ac)}
-.wk{padding:20px;display:grid;gap:14px}
-.wk-head{display:flex;gap:16px 28px;align-items:center;flex-wrap:wrap}
-.wk-head h2{font-size:24px}
-.wk-prog{flex:1;min-width:160px;max-width:340px}
-.wk-grid{display:grid;grid-template-columns:repeat(7,minmax(168px,1fr));gap:10px;overflow-x:auto;padding-bottom:8px}
-.wk-col{background:var(--sf2);border:1px solid var(--ln);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;min-height:240px;transition:border-color .15s,background .15s}
-.wk-col.today{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
-.wk-col.past h3{color:var(--mu)}
-.wk-col.over{border-style:dashed;border-color:var(--ac);background:color-mix(in srgb,var(--ac) 8%,var(--sf2))}
-.wk-col-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
-.wk-col-head h3{font-size:16px}
-.wk-count{margin-left:auto;font-size:12px;font-weight:600;color:var(--mu);background:var(--sf);border:1px solid var(--ln);border-radius:999px;padding:0 8px}
-.wk-count.all{color:var(--ok);border-color:var(--ok)}
-.wk-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-.wk-empty{margin:4px 0;text-align:center}
-.wk-new{margin-top:auto;justify-content:flex-start;color:var(--mu)}
-.wk-add{display:grid;gap:6px;margin-top:auto}
-.td{display:flex;gap:8px;align-items:flex-start;background:var(--sf);border:1px solid var(--ln);border-radius:8px;padding:7px 8px;cursor:grab}
-.td:hover{border-color:var(--ac)}.td.drop-top{box-shadow:0 -3px 0 0 var(--ac)}.td.drop-bottom{box-shadow:0 3px 0 0 var(--ac)}.td input[type=checkbox]{margin-top:3px;flex:none}
-.td-main{flex:1;min-width:0;display:grid;gap:5px;justify-items:start}
-.td-text{all:unset;cursor:text;line-height:1.35;word-break:break-word}.td-text:focus-visible{outline:2px solid var(--ac);border-radius:4px}
-.td.done .td-text{text-decoration:line-through;color:var(--mu)}
-.td-title{display:flex;gap:6px;align-items:baseline;max-width:100%}
-.td-link{cursor:pointer;color:var(--ac);text-decoration:underline;text-underline-offset:2px}.td-link:hover{filter:brightness(1.15)}
-.td-pen{opacity:.45;padding:0 4px;font-size:13px}.td:hover .td-pen,.td-pen:focus-visible{opacity:1}
-.td-open{opacity:.45;padding:0 6px;font-size:12px;font-weight:600;border:1px solid var(--ln);border-radius:6px;line-height:1.5;align-self:center}.td:hover .td-open,.td-open:focus-visible{opacity:1}
-.td-title{flex-wrap:wrap}
-.cal-g{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;margin-left:6px;font-size:10px;font-weight:700;background:#4285f4;color:#fff;vertical-align:middle}
-.cal-sub{margin:10px 0 4px;font-size:14px;color:var(--mu)}
-.cal-todos{list-style:none;margin:0;padding:0;display:grid;gap:4px}.cal-todos li{display:flex;gap:8px;align-items:center;padding:4px 8px;border-radius:8px;background:var(--sf2)}.cal-todos li.done .grow{text-decoration:line-through;color:var(--mu)}
-.cal-todo-n{position:absolute;right:6px;bottom:4px;font-size:10px;font-weight:600;color:var(--mu)}
-.td-edit{display:grid;gap:5px;width:100%}
-.td-type{appearance:none;border:0;background:color-mix(in srgb,var(--c) 18%,transparent);color:color-mix(in srgb,var(--c) 65%,var(--tx));border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600;cursor:pointer;width:auto}
-.td-x{opacity:0;padding:0 6px}.td:hover .td-x,.td-x:focus-visible{opacity:1}
-.cal{padding:20px;display:grid;gap:12px}
-.cal-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.cal-head h2{font-size:24px}
-.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
-.cal-dow{text-align:center;font-size:12px;font-weight:600;color:var(--mu);padding:4px 0}
-.cal-cell{position:relative;min-height:88px;text-align:left;border:1px solid var(--ln);background:var(--sf2);border-radius:10px;padding:6px;cursor:pointer;display:flex;flex-direction:column;gap:3px;overflow:hidden;transition:border-color .15s}
-.cal-cell:hover{border-color:var(--ac)}
-.cal-cell.out{opacity:.4}
-.cal-cell.past .cal-n{color:var(--mu)}
-.cal-cell.today{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 10%,var(--sf2))}
-.cal-cell.sel{box-shadow:0 0 0 2px var(--ac)}
-.cal-n{font-weight:600;font-size:14px}
-.cal-check{position:absolute;top:5px;right:6px;width:18px;height:18px;border-radius:50%;display:inline-grid;place-items:center;font-size:11px;font-weight:700;background:var(--ln);color:var(--sf)}
-.cal-check.hot{background:var(--ok);color:#fff;animation:fade .4s}
-.cal-evs{display:grid;gap:2px;min-width:0}
-.cal-evs i{font-style:normal;font-size:11px;line-height:1.3;padding:1px 5px;border-radius:4px;background:color-mix(in srgb,var(--c) 22%,transparent);border-left:3px solid var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cal-evs em{font-style:normal;font-size:11px;color:var(--mu)}
-.cal-legend{display:flex;gap:16px;flex-wrap:wrap;align-items:center}
-.cal-legend .cal-check{position:static;width:16px;height:16px;font-size:10px;vertical-align:middle}
-.cal-day{border-top:1px solid var(--ln);padding-top:14px;display:grid;gap:8px}
-.cal-day h3{font-size:18px}
-.cal-evlist,.up-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.cal-evlist li,.up-list li{display:flex;gap:10px;align-items:center;background:var(--sf2);border:1px solid var(--ln);border-left:4px solid var(--c);border-radius:8px;padding:8px 10px}
-.cal-dot{width:9px;height:9px;border-radius:50%;background:var(--c);flex:none}
-.cal-time{font-variant-numeric:tabular-nums;font-weight:600;font-size:13px;min-width:54px}
-.cal-evlist p,.up-list p{margin:0}
-.up-in{color:var(--ac);font-weight:600;white-space:nowrap}
-.ev-swatch{width:26px;height:26px;border-radius:50%;border:2px solid transparent;cursor:pointer}.ev-swatch.on{border-color:var(--tx);box-shadow:0 0 0 2px var(--sf) inset}
-.pomo-time{font:700 52px var(--head);font-variant-numeric:tabular-nums;text-align:center;line-height:1.1}
-.pomo-time.brk{color:var(--ok)}
-.dash{overflow-x:clip}
+/* ============================================================
+   Dashboard
+   Quiet paper surfaces, one accent, small type, borders over shadows.
+   ============================================================ */
+.dash{max-width:none;margin:auto;padding:20px 20px 96px;display:grid;gap:16px;overflow-x:clip}
 .dash>*{min-width:0}
-.dash-fit{min-width:0;max-width:100%;overflow-x:auto;padding-bottom:28px;margin-bottom:-28px}
-.ttl,.st,.wk,.cal,.side-card{grid-template-columns:minmax(0,1fr)}
-.st-week{grid-template-columns:repeat(7,minmax(0,1fr))}
-@media(max-width:1100px){.dash-hero,.dash-grid{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:380px){.st-day span{width:26px;height:26px;font-size:12px}}
-@media(max-width:640px){.dc{grid-template-columns:1fr}.dc-ring{justify-self:center}.dc h1{font-size:36px}.cal-cell{min-height:64px}.cal-evs i{display:none}}
+.dash-hero{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px}
+.dash-grid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}
+.dash-side{display:grid;gap:16px}
+.dash-fit{min-width:0;max-width:100%;overflow-x:auto;padding-bottom:20px;margin-bottom:-20px}
+.dash-jump{display:flex;flex-wrap:wrap;gap:4px;margin:-6px 0 0}
+.side-card{padding:16px;display:grid;gap:10px}
+.side-card h3{font-size:14px;font-family:var(--ui);font-weight:600;letter-spacing:.01em;color:var(--tx2)}
+.dash>.card,.dash-hero>.card,.dash-grid>.card,.side-card{animation:rise .3s both}
+
+/* ---------- today ---------- */
+.dc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 24px;padding:18px 20px;position:relative;overflow:hidden}
+.dc-text{display:grid;align-content:start;gap:2px}
+.dc-text>p:first-child{margin:0;font-size:12.5px;letter-spacing:.02em;color:var(--mu2)}
+.dc h1{font-size:27px;line-height:1.15;margin:0}
+.dc-date{margin:0;font-size:13px;color:var(--mu)}
+.dc-clock{font:500 26px/1.2 var(--ui);font-variant-numeric:tabular-nums;letter-spacing:-.01em;margin:8px 0 0;color:var(--tx)}
+.dc-meta{display:flex;gap:16px;flex-wrap:wrap;margin-top:4px;color:var(--mu2);font-size:12px}
+.dc-meta b{color:var(--tx2);font-weight:500;font-variant-numeric:tabular-nums}
+.dc-ring{position:relative;width:128px;height:128px;align-self:center}
+.dc-ring svg{width:100%;height:100%}
+.dc-arc{fill:none;stroke:var(--ac);stroke-width:7;stroke-linecap:round;transform:rotate(-90deg);transform-origin:70px 70px;transition:stroke-dashoffset 1s linear}
+.tick{stroke:var(--ln);stroke-width:2;stroke-linecap:round}
+.tick.on{stroke:var(--mu2)}
+.tick.now{stroke:var(--ac);animation:glow 1.6s ease-in-out infinite}
+.dc-pct{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:1px}
+.dc-pct b{font:600 19px var(--serif);font-variant-numeric:tabular-nums;line-height:1}
+.dc-pct span{font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--mu2)}
+.dc-quote{grid-column:1/-1;margin:12px 0 0;padding-top:12px;border-top:1px solid var(--ln);display:flex;gap:6px;align-items:flex-start}
+.dc-quote blockquote{margin:0;flex:1;font:400 italic 14px/1.5 var(--serif);color:var(--mu)}
+
+/* ---------- streak ---------- */
+.st{padding:16px 18px;display:grid;gap:12px;align-content:start}
+.st-top{display:flex;gap:12px;align-items:center}
+.flame{width:30px;height:38px;flex:none;filter:grayscale(1) opacity(.3)}
+.flame.lit{filter:none;animation:flicker 1.6s ease-in-out infinite;transform-origin:50% 100%}
+.st-num{font:500 13px var(--ui);color:var(--mu);display:flex;align-items:baseline;gap:5px;flex-wrap:wrap}
+.st-num b{font:600 30px/1 var(--serif);color:var(--tx)}
+.st-top p{margin:2px 0 0;font-size:12px;line-height:1.4}
+.st-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.st-day{display:grid;justify-items:center;gap:3px}
+.st-day span{width:24px;height:24px;border-radius:50%;border:1px solid var(--ln2);display:grid;place-items:center;
+    font-size:11px;color:#fff;background:var(--sf2);transition:background .15s,border-color .15s}
+.st-day.on span{background:var(--ok);border-color:var(--ok);animation:pop .3s both}
+.st-day.today span{border-color:var(--ac);box-shadow:0 0 0 2px color-mix(in srgb,var(--ac) 18%,transparent)}
+.st-day.on.today span{border-color:var(--ok)}
+.st-day.future{opacity:.45}
+.st-day small{font-size:10px;letter-spacing:.02em;color:var(--mu2)}
+.st-badges{display:flex;gap:4px;flex-wrap:wrap}
+.st-badge{width:24px;height:24px;display:grid;place-items:center;border-radius:6px;border:1px solid var(--ln);
+    font-size:13px;filter:grayscale(1);opacity:.3;transition:opacity .2s,filter .2s,border-color .2s,background .2s}
+.st-badge.got{filter:none;opacity:1;background:var(--sf2);border-color:var(--ln2)}
+.st .bar{margin-top:5px}
+.st .row>.small{font-size:12px}
+
+/* ---------- monthly title ---------- */
+.ttl{padding:16px 18px;display:grid;gap:12px}
+.ttl-head{display:flex;gap:12px;align-items:center}
+.ttl-head h2{margin:0;font-size:19px;line-height:1.2}
+.ttl-head p{margin:1px 0 0;font-size:12px;line-height:1.4}
+.ttl-badge{font-size:26px;line-height:1;width:44px;height:44px;display:grid;place-items:center;border-radius:12px;
+    background:color-mix(in srgb,var(--tc,var(--ln2)) 12%,var(--sf2));border:1px solid color-mix(in srgb,var(--tc,var(--ln)) 40%,var(--ln))}
+.ttl-tiers{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.ttl-tier{display:grid;justify-items:center;gap:1px;padding:6px 2px;border-radius:8px;border:1px solid var(--ln);background:var(--sf2);opacity:.5;text-align:center}
+.ttl-tier span{font-size:15px;filter:grayscale(1)}
+.ttl-tier b{font-size:11px;font-weight:500;color:var(--tx2)}
+.ttl-tier small{color:var(--mu2);font-size:10px}
+.ttl-tier.got{opacity:1;border-color:color-mix(in srgb,var(--tc) 45%,var(--ln));background:color-mix(in srgb,var(--tc) 10%,var(--sf2))}
+.ttl-tier.got span{filter:none}
+.ttl-days{display:flex;gap:3px;flex-wrap:wrap}
+.ttl-days i{width:11px;height:11px;border-radius:3px;background:var(--sf3)}
+.ttl-days i.on{background:var(--ok)}
+.ttl-days i.today{outline:1.5px solid var(--ac);outline-offset:1px}
+.ttl-shelf{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.ttl-trophy{font-size:11px;padding:2px 8px;border-radius:var(--pill);border:1px solid color-mix(in srgb,var(--tc) 45%,var(--ln));background:color-mix(in srgb,var(--tc) 8%,var(--sf2));color:var(--tx2)}
+
+/* ---------- weekly review / recurring / goal ---------- */
+.wr-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.wr-grid div{display:grid;padding:8px 10px;border-radius:8px;background:var(--sf2);border:1px solid var(--ln)}
+.wr-grid b{font:600 16px var(--serif);font-variant-numeric:tabular-nums}
+.wr-grid span{font-size:11px;color:var(--mu2)}
+.wr-bars{display:flex;gap:5px;align-items:flex-end;height:46px}
+.wr-bars div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px}
+.wr-bars i{display:block;width:100%;border-radius:3px 3px 0 0;background:color-mix(in srgb,var(--ac) 70%,var(--ln))}
+.wr-bars small{font-size:10px;color:var(--mu2)}
+.rc-list{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.rc-list li{display:flex;gap:6px;align-items:center;padding:6px 8px;border-radius:8px;background:var(--sf2);border:1px solid var(--ln)}
+.rc-list li span{display:grid;min-width:0}
+.rc-list small{font-size:11px}
+.rc-list b{font-size:12.5px;font-weight:500}
+
+/* ---------- focus timer ---------- */
+.pomo-task{height:30px}
+.pomo-time{font:500 38px/1.1 var(--ui);font-variant-numeric:tabular-nums;text-align:center;letter-spacing:-.02em;margin:2px 0 0}
+.pomo-time.brk{color:var(--ok)}
+.side-card p.muted.small[style*="center"]{margin:0}
+
+/* ---------- week board ---------- */
+.wk{padding:16px;display:grid;gap:12px}
+.wk-head{display:flex;gap:12px 20px;align-items:center;flex-wrap:wrap}
+.wk-head h2{font-size:20px}
+.wk-head p{margin:1px 0 0;font-size:12px}
+.wk-prog{flex:1;min-width:180px;max-width:320px;display:grid;gap:4px}
+.wk-prog .bar{margin:0}
+.wk-head>.row{gap:4px}
+.wk-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px;padding-bottom:6px}
+.wk-col{background:var(--sf2);border:1px solid var(--ln);border-radius:10px;padding:10px 10px 8px;display:flex;flex-direction:column;gap:8px;min-height:210px;
+    transition:border-color .15s,background .15s}
+.wk-col.today{border-color:color-mix(in srgb,var(--ac) 55%,var(--ln));background:color-mix(in srgb,var(--ac) 4%,var(--sf2))}
+.wk-col.past h3{color:var(--mu)}
+.wk-col.over{border-style:dashed;border-color:var(--ac);background:var(--ac-soft)}
+.wk-col-head{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;padding-bottom:2px}
+.wk-col-head h3{font-size:13px;font-family:var(--ui);font-weight:600;letter-spacing:.01em;color:var(--tx2)}
+.wk-col.today .wk-col-head h3{color:var(--ac)}
+.wk-col-head .muted{font-size:11px}
+.wk-count{margin-left:auto;font-size:10.5px;font-weight:600;color:var(--mu2);background:var(--sf);border:1px solid var(--ln);border-radius:var(--pill);padding:0 6px;font-variant-numeric:tabular-nums}
+.wk-count.all{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 40%,var(--ln))}
+.wk-list{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.wk-empty{margin:2px 0;text-align:center;font-size:12px}
+.wk-new{margin-top:auto;justify-content:flex-start;color:var(--mu2);height:26px;font-size:12.5px}
+.wk-new:hover{color:var(--tx)}
+.wk-add{display:grid;gap:5px;margin-top:auto}
+.wk-add input,.wk-add select{height:29px;font-size:13px}
+.wk-search{margin-left:auto;width:200px;height:28px;font-size:13px}
+.wk-keys{margin:0;font-size:11.5px;color:var(--mu2)}
+.wk-keys kbd{font:500 10.5px var(--ui);padding:0 4px;border:1px solid var(--ln2);border-bottom-width:2px;border-radius:4px;background:var(--sf2)}
+.wk .seg{align-self:flex-start}
+
+/* one todo */
+.td{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:start;background:var(--sf);
+    border:1px solid var(--ln);border-radius:8px;padding:7px 8px;cursor:grab;transition:border-color .12s,box-shadow .12s,background .12s}
+.td:hover{border-color:var(--ln2);box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.td:active{cursor:grabbing}
+.td.drop-top{box-shadow:0 -2px 0 0 var(--ac)}
+.td.drop-bottom{box-shadow:0 2px 0 0 var(--ac)}
+.td input[type=checkbox]{margin-top:2px}
+.td-main{min-width:0;display:grid;gap:4px}
+.td-title{min-width:0}
+.td-text{all:unset;cursor:text;font-size:13.5px;line-height:1.4;color:var(--tx);
+    display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;max-width:100%}
+.td-text:hover{color:var(--ac)}
+.td-text:focus-visible{outline:2px solid var(--ac);outline-offset:2px;border-radius:3px}
+.td.done .td-text{text-decoration:line-through;color:var(--mu2)}
+.td-link{cursor:pointer;color:var(--tx);text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--ac) 45%,transparent);text-underline-offset:2px}
+.td-link:hover{color:var(--ac)}
+.td-meta{display:flex;gap:4px;align-items:center;flex-wrap:wrap;min-width:0}
+.td-type{appearance:none;border:1px solid transparent;background:color-mix(in srgb,var(--c) 12%,var(--sf2));
+    color:color-mix(in srgb,var(--c) 72%,var(--tx));border-radius:var(--pill);padding:0 7px;font-size:10.5px;font-weight:600;
+    cursor:pointer;width:auto;height:19px;line-height:17px;max-width:100%}
+.td-type:hover{border-color:color-mix(in srgb,var(--c) 45%,var(--ln))}
+.td-pomo{font-size:10.5px;color:var(--mu2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.td-acts{display:flex;gap:0;align-items:center;margin-left:auto;opacity:0;transition:opacity .12s}
+.td:hover .td-acts,.td:focus-within .td-acts{opacity:1}
+@media(hover:none){.td-acts{opacity:1}}
+.td-acts .icon-btn{width:22px;height:22px;font-size:12.5px;color:var(--mu2)}
+.td-acts .icon-btn:hover{color:var(--tx);background:var(--sf3)}
+.td-x:hover{color:var(--bad)!important;background:var(--bad-soft)!important}
+.td-edit{display:grid;gap:5px;width:100%}
+.td-edit input{height:28px;font-size:13px}
+
+/* ---------- page layout rows ---------- */
+.dash-pair{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px;align-items:start}
+.dash-tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;align-items:start}
+@media(max-width:1400px){.dash-tools{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1100px){.dash-pair{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.dash-tools{grid-template-columns:minmax(0,1fr)}}
+
+/* one todo: title line, quiet actions, compact type pill */
+.td-title{display:flex;flex-wrap:wrap;gap:3px 5px;align-items:baseline;min-width:0}
+.td-type{max-width:104px}
 `

@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useLayoutEffect, useId, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { addDays, addTodoToday, confetti, getStore, isHttp, isStored, notify, openNote, setStore, startOfDay, todayISO, uid, useStore } from './shared'
+import { addDays, addTodoToday, confetti, getStore, isHttp, isStored, notify, openNote, setStore, startOfDay, todayISO, tone, uid, useStore } from './shared'
 import { play } from './sound'
 import { Icon, IconPicker } from './Icons'
 import BlockEditor, { blocksText, blocksToMarkdown, cleanBlocks, mdToBlocks } from './BlockEditor'
@@ -24,7 +24,8 @@ const STATUS = { todo: 'Not started', doing: 'In progress', done: 'Done' }
 const RES_TYPES = ['Docs', 'Video', 'Article', 'Course', 'Book']
 const RES_TO_TODO = { Docs: 'article', Video: 'video', Article: 'article', Course: 'course', Book: 'book' }
 // Each priority has its own colour (you can change them with the Colours button)
-const DEFAULT_COLORS = { must: '#7c6cff', rec: '#3b9dff', nice: '#f5a524', opt: '#2fbfa8', adv: '#e255a1' }
+const toneMap = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, tone(v)]))
+const DEFAULT_COLORS = { must: '#b4552f', rec: '#3f6a86', nice: '#9c7b3a', opt: '#4a7d63', adv: '#8a4f63' }
 
 /* ---------- data ---------- */
 const MAX_SUB_DEPTH = 5 // subtopics inside subtopics, at most this many levels
@@ -276,7 +277,7 @@ export function snapshotRoadmap(store, id) {
         subs: (t.subs || []).map(s => item(s, false)),
         gate: top && t.gate ? { name: t.gate.name, desc: t.gate.desc, highlight: t.gate.highlight, done: t.gate.done } : null,
     })
-    const colors = { ...DEFAULT_COLORS, ...(getStore('settings', {}).roadmapColors || {}) }
+    const colors = toneMap({ ...DEFAULT_COLORS, ...(getStore('settings', {}).roadmapColors || {}) })
     return { v: 2, roadmap: { id: m.id, title: m.title, colors, threads: m.threads, lanes: m.lanes, conns: m.conns, topics: m.topics.map(t => item(t, true)) } }
 }
 /* eslint-enable react-refresh/only-export-components */
@@ -1251,7 +1252,7 @@ export default function Roadmap() {
         setRoadmaps({ order: [...store.order, m.id], active: m.id, maps: { ...store.maps, [m.id]: m } })
         return m.title
     }
-    const colors = { ...DEFAULT_COLORS, ...(settings.roadmapColors || {}) }
+    const colors = toneMap({ ...DEFAULT_COLORS, ...(settings.roadmapColors || {}) })
     const st = t => effStatus(t, maps)
 
     // Someone with the old single roadmap: save it as the first of their roadmaps
@@ -1880,7 +1881,7 @@ export function RoadmapView({ data: raw }) {
     const data = useMemo(() => ensureStructure(structuredClone(raw)), [raw])
     const maps = useMemo(() => ({ [data.id]: data }), [data])
     const [full, setFull] = useState(false)
-    const colors = { ...DEFAULT_COLORS, ...(data.colors || {}) }
+    const colors = toneMap({ ...DEFAULT_COLORS, ...(data.colors || {}) })
     const st = t => effStatus(t, maps)
     const all = itemsOf(data)
     const doneCount = all.filter(t => st(t) === 'done').length
@@ -1912,7 +1913,7 @@ const CSS = `
 .rm-title{border:0!important;background:none!important;font:700 26px var(--head)!important;padding:2px 4px!important;flex:1 1 280px;min-width:0}
 .rm-sf{border-color:var(--ln);color:var(--tx)}.rm-sf.act{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 18%,var(--sf))}
 .rm-pace{margin:6px 0 2px}
-.rm-due{font-size:12px;font-weight:600;color:var(--mu)}.rm-due.late{color:#ff6b8b}
+.rm-due{font-size:12px;font-weight:600;color:var(--mu)}.rm-due.late{color:var(--bad)}
 .rm-search{width:150px!important}.rm-mapsearch{flex:none}
 .rm-legend{flex:1 1 100%;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .rm-tabbar{display:flex;gap:6px;align-items:center;padding:2px 0 12px;margin-bottom:6px}

@@ -76,7 +76,7 @@ function TopBar({ page, go, onBackup, onAccount, onSound, onSettings, onPanels, 
             <div className="app-top-in">
                 <a className="app-brand" href="#/dashboard" onClick={() => go('dashboard')}>
                     <span className="app-mark" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" width="22" height="22"><path d="M5 19c0-6 4-5 7-8s1-6 7-6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" /><circle cx="5" cy="19" r="2" fill="currentColor" /><circle cx="19" cy="5" r="2" fill="currentColor" /></svg>
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M12 6.6C10 5.2 7.6 4.4 4.6 4.4v13.2c3 0 5.4.8 7.4 2.2 2-1.4 4.4-2.2 7.4-2.2V4.4c-3 0-5.4.8-7.4 2.2Z" /><path d="M12 6.6v13.2" /></svg>
                     </span>
                     Study Hub
                 </a>
@@ -410,10 +410,13 @@ export default function App() {
             document.head.appendChild(link)
         }
         if (!document.querySelector('meta[name="theme-color"]')) {
-            const tc = document.createElement('meta')
-            tc.name = 'theme-color'
-            tc.content = '#5b4bdb'
-            document.head.appendChild(tc)
+            [['(prefers-color-scheme: light)', '#faf9f5'], ['(prefers-color-scheme: dark)', '#151412']].forEach(([media, color]) => {
+                const tc = document.createElement('meta')
+                tc.name = 'theme-color'
+                tc.content = color
+                tc.media = media
+                document.head.appendChild(tc)
+            })
         }
         registerWorker()
         startGoogleAutoSync()
@@ -476,79 +479,80 @@ export default function App() {
 }
 
 const CSS = `
-.app-top{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--ln)}
-.app-top-in{max-width:1600px;margin:auto;padding:10px 20px;display:flex;align-items:center;gap:20px;flex-wrap:wrap}
-.app-brand{display:flex;align-items:center;gap:10px;font:700 19px var(--head);color:var(--tx);text-decoration:none}
-.app-mark{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;box-shadow:0 4px 14px color-mix(in srgb,var(--ac) 40%,transparent)}
-.app-nav{display:flex;gap:4px;background:var(--sf2);border:1px solid var(--ln);border-radius:10px;padding:3px}
-.app-nav button{border:0;background:none;padding:6px 14px;border-radius:7px;cursor:pointer;color:var(--mu);font-weight:500;transition:color .15s,background .15s}
-.app-nav button:hover{color:var(--tx)}
-.app-nav button.on{background:var(--sf);color:var(--tx);box-shadow:0 1px 3px rgba(0,0,0,.12)}
-.app-right{margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end;min-width:0}
-.app-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--ln);background:var(--sf);border-radius:999px;padding:3px 12px;font-weight:600;font-size:14px;white-space:nowrap}
-.app-chip.lvl i{display:block;width:44px;height:6px;border-radius:6px;background:var(--ln);overflow:hidden}
-.app-chip.lvl b{display:block;height:100%;background:linear-gradient(90deg,var(--ok),color-mix(in srgb,var(--ok) 60%,#fff));transition:width .5s}
-.app-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--wip);margin-left:6px}
-.flame-on{display:inline-block;animation:flicker 1.1s ease-in-out infinite}
-.app-cloud.signedout{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;border-color:transparent}
-.app-cloud.synced{color:var(--ok)}.app-cloud.offline,.app-cloud.error{color:var(--wip)}.app-cloud.choose{color:var(--bad);border-color:var(--bad)}
+.app{min-height:100vh}
+.app-top{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--ln)}
+.app-top-in{max-width:none;margin:auto;padding:0 16px;display:flex;align-items:center;gap:18px;flex-wrap:wrap;min-height:52px}
+.app-brand{display:flex;align-items:center;gap:9px;font:600 16.5px var(--serif);color:var(--tx);text-decoration:none;letter-spacing:-.01em}
+.app-mark{display:grid;place-items:center;width:26px;height:26px;border-radius:7px;background:var(--ac);color:#fff;flex:none}
+.app-nav{display:flex;gap:1px}
+.app-nav button{border:0;background:none;padding:5px 11px;border-radius:6px;cursor:pointer;color:var(--mu);font-size:13.5px;font-weight:500;
+    display:inline-flex;align-items:center;gap:6px;transition:background .12s,color .12s}
+.app-nav button>span{font-size:13px;opacity:.85}
+.app-nav button:hover{color:var(--tx);background:var(--sf2)}
+.app-nav button.on{background:var(--sf2);color:var(--tx)}
+.app-right{margin-left:auto;display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;min-width:0}
+.app-chip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--ln);background:var(--sf);border-radius:var(--pill);
+    padding:0 9px;height:24px;font-weight:500;font-size:12px;white-space:nowrap;color:var(--tx2);font-variant-numeric:tabular-nums}
+.app-chip.lvl{gap:7px;color:var(--mu)}
+.app-chip.lvl i{display:block;width:32px;height:4px;border-radius:99px;background:var(--sf3);overflow:hidden}
+.app-chip.lvl b{display:block;height:100%;background:var(--ac);transition:width .5s}
+.app-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--wip);margin-left:5px}
+.app-cloud.signedout{background:var(--ink);color:var(--ink-tx);border-color:var(--ink)}
+.app-cloud.synced{color:var(--ok)}
+.app-cloud.offline,.app-cloud.error{color:var(--wip)}
+.app-cloud.choose{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,var(--ln))}
 .app-railbtn,.app-more{display:none}
 .app-bottom{display:none}
-.app-more{position:relative;font-size:20px;padding:2px 9px}
+.app-more{font-size:17px;width:30px;height:30px}
 .app-moreback{position:fixed;inset:0;z-index:65}
-.app-menu{position:fixed;z-index:70;top:54px;right:10px;width:min(280px,calc(100vw - 20px));background:var(--sf);border:1px solid var(--ln);border-radius:14px;box-shadow:0 16px 48px rgba(0,0,0,.35);padding:6px;display:grid;animation:rise .15s}
-.app-menu button{display:flex;gap:12px;align-items:center;border:0;background:none;text-align:left;padding:12px;border-radius:9px;cursor:pointer;font-size:15px;color:var(--tx)}
+.app-menu{position:fixed;z-index:70;top:50px;right:12px;width:min(272px,calc(100vw - 24px));background:var(--sf);border:1px solid var(--ln);
+    border-radius:12px;box-shadow:var(--shadow-lg);padding:5px;display:grid;animation:rise .14s}
+.app-menu button{display:flex;gap:10px;align-items:center;border:0;background:none;text-align:left;padding:8px 10px;border-radius:7px;
+    cursor:pointer;font-size:13.5px;color:var(--tx)}
 .app-menu button:hover{background:var(--sf2)}
-.app-menu button span{width:24px;text-align:center;font-size:18px}
-.app-shell{display:flex;align-items:flex-start;max-width:2120px;margin:0 auto}
+.app-menu button span{width:20px;text-align:center;font-size:14px;opacity:.9}
+.app-shell{display:flex;align-items:flex-start;max-width:none;margin:0 auto}
 .app-shell>main{flex:1;min-width:0}
-.rail{display:none;flex:none;width:260px;gap:14px;align-content:start;position:sticky;top:70px;max-height:calc(100vh - 78px);overflow:auto;padding:20px 12px 20px 16px;scrollbar-width:thin}
-.rail.r{padding:20px 16px 20px 0}
-@media(min-width:1100px){.rail.l{display:grid}.app-railbtn{display:inline-block}}
+.rail{display:none;flex:none;width:264px;gap:12px;align-content:start;position:sticky;top:60px;
+    max-height:calc(100vh - 68px);overflow:auto;padding:16px 10px 16px 16px;scrollbar-width:thin}
+.rail.r{width:320px;padding:16px 16px 16px 0}
+@media(min-width:1100px){.rail.l{display:grid}.app-railbtn{display:inline-grid}}
 @media(min-width:1400px){.rail.r{display:grid}}
 .sheet-back{align-items:end;padding:0}
 .sheet-modal{width:min(560px,100%);max-height:92vh;border-radius:18px 18px 0 0;display:grid;gap:14px;align-content:start}
 @media(max-width:900px){
 .app-desk{display:none!important}
-.app-more{display:inline-block}
-.app-nav{order:3;flex:1 1 100%}
-.app-nav button{flex:1}
-.app-top-in{gap:10px 12px}
+.app-more{display:inline-grid}
+.app-nav{order:3;flex:1 1 100%;padding-bottom:6px}
+.app-nav button{flex:1;justify-content:center}
+.app-top-in{gap:8px 12px}
 }
 @media(max-width:640px){
 .app-top{backdrop-filter:none;background:var(--bg)}
-.app-top-in{gap:8px;padding:8px 12px;flex-wrap:nowrap}
-.app-brand{font-size:17px;flex:none}
-.app-mark{width:30px;height:30px}
-.app-right{flex:1;gap:6px;flex-wrap:nowrap}
+.app-top-in{gap:8px;padding:8px 12px;flex-wrap:nowrap;min-height:0}
+.app-brand{font-size:16px;flex:none}
+.app-mark{width:24px;height:24px}
+.app-right{flex:1;gap:4px;flex-wrap:nowrap}
 .app-lbl{display:none}
 .app-cloud.signedout .app-lbl{display:inline}
-.app-chip{padding:3px 8px}
-/* The page switcher on phones is a separate bar rendered straight into <body> (see TopBar), so no parent can hide or move it */
+.app-chip{padding:0 7px}
 .app-nav{display:none}
-.app-bottom{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:45;background:var(--sf);border-top:1px solid var(--ln);padding:4px 6px calc(4px + env(safe-area-inset-bottom,0px));gap:2px;box-shadow:0 -6px 20px rgba(0,0,0,.12)}
-.app-bottom button{flex:1;min-width:0;display:grid;justify-items:center;gap:1px;border:0;background:none;color:var(--mu);padding:7px 2px 6px;border-radius:10px;cursor:pointer;font-size:11px;position:relative}
-.app-bottom button>span{font-size:19px;line-height:1.2}
+.app-bottom{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:45;background:var(--sf);border-top:1px solid var(--ln);
+    padding:4px 6px calc(4px + env(safe-area-inset-bottom,0px));gap:2px;box-shadow:0 -6px 20px rgba(0,0,0,.08)}
+.app-bottom button{flex:1;min-width:0;display:grid;justify-items:center;gap:1px;border:0;background:none;color:var(--mu2);
+    padding:7px 2px 6px;border-radius:9px;cursor:pointer;font-size:11px;position:relative}
+.app-bottom button>span{font-size:18px;line-height:1.2}
 .app-bottom button>em{font-style:normal;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-.app-bottom button.on{background:color-mix(in srgb,var(--ac) 14%,transparent);color:var(--ac)}
-.app-bottom button.on::before{content:'';position:absolute;top:-5px;left:30%;right:30%;height:3px;border-radius:0 0 3px 3px;background:var(--ac)}
+.app-bottom button.on{background:var(--ac-soft);color:var(--ac)}
+.app-bottom button.on::before{content:'';position:absolute;top:-4px;left:34%;right:34%;height:2px;border-radius:0 0 2px 2px;background:var(--ac)}
 .app-shell>main{padding-bottom:68px}
 .toasts{bottom:76px}
-.app-menu{top:50px}
+.app-menu{top:48px}
 }
-@media(max-width:640px){.modal-back{align-items:end;padding:0}.modal{width:100%;max-height:92vh;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}.modal input,.modal select,.modal textarea{font-size:16px}.modal .row .btn{flex:1 1 auto}}
+@media(max-width:640px){.modal-back{align-items:end;padding:0}
+.modal{width:100%;max-height:92vh;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+.modal input,.modal select,.modal textarea{font-size:16px}
+.modal .row .btn{flex:1 1 auto}}
 @media(max-width:420px){.app-brand{font-size:0}.app-chip.lvl i{display:none}}
-
-/* ---------- interface polish ---------- */
-html{-webkit-tap-highlight-color:transparent;scrollbar-width:thin}
-.card:hover{border-color:color-mix(in srgb,var(--ac) 28%,var(--ln))}
-:where(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea):focus{border-color:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 20%,transparent);outline:none}
-.btn:disabled{opacity:.5;cursor:not-allowed}.btn:disabled:hover{border-color:var(--ln)}
-.btn.primary{box-shadow:0 2px 10px color-mix(in srgb,var(--ac) 30%,transparent)}
-.modal-back{backdrop-filter:blur(3px)}
-.modal{scrollbar-width:thin}
-.app-top-in{min-height:54px}
-.app-nav button.on{box-shadow:0 1px 4px rgba(0,0,0,.14),inset 0 -2px 0 var(--ac)}
-.toast{backdrop-filter:blur(8px)}
-@media(pointer:coarse){.btn{min-height:40px}.btn.sm{min-height:34px}:where(input[type=checkbox]){width:20px;height:20px}.app-menu button{padding:14px 12px}}
+@media(pointer:coarse){.btn{min-height:36px}.btn.sm{min-height:30px}:where(input[type=checkbox]){width:18px;height:18px}.app-menu button{padding:11px 10px}}
 `

@@ -62,10 +62,10 @@ Clicking a square opens a panel from the right (full width on a phone). `Esc`, t
 
 | Level | Default colour | Border | Meaning |
 |---|---|---|---|
-| Mandatory | violet `#7c6cff` | solid 2 px | Must learn |
-| Recommended | blue `#3b9dff` | solid 1.5 px | Should learn |
-| Nice to have | amber `#f5a524` | dashed | Learn if time allows |
-| Optional | teal `#2fbfa8` | dotted | Extra |
+| Mandatory | clay `#b4552f` | solid 2 px | Must learn |
+| Recommended | steel blue `#3f6a86` | solid 1.5 px | Should learn |
+| Nice to have | ochre `#9c7b3a` | dashed | Learn if time allows |
+| Optional | moss `#4a7d63` | dotted | Extra |
 
 - Each square has a 14% tint of its priority colour, a border in the full colour and a small label.
 - Colour is never the only clue: the border style differs too, for colour-blind readers.

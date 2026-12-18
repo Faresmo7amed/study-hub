@@ -73,7 +73,7 @@ export function carryYesterday() {
     }, {})
     return open.length
 }
-export const EVENT_COLORS = ['#7c6cff', '#3ddc97', '#ffb454', '#ff6b8b', '#4cc9f0', '#a3a3b8']
+export const EVENT_COLORS = ['#b4552f', '#4a7d63', '#3f6a86', '#9c7b3a', '#8a4f63', '#8b8478']
 
 // Delete an event, forget its reminders, and offer Undo for a few seconds
 export function removeEvent(ev) {

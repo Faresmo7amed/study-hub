@@ -18,7 +18,7 @@ const ALLOW_LOCAL = true
 const Brand = () => (
     <div className="ag-brand">
         <span className="app-mark" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="26" height="26"><path d="M5 19c0-6 4-5 7-8s1-6 7-6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" /><circle cx="5" cy="19" r="2" fill="currentColor" /><circle cx="19" cy="5" r="2" fill="currentColor" /></svg>
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M12 6.6C10 5.2 7.6 4.4 4.6 4.4v13.2c3 0 5.4.8 7.4 2.2 2-1.4 4.4-2.2 7.4-2.2V4.4c-3 0-5.4.8-7.4 2.2Z" /><path d="M12 6.6v13.2" /></svg>
         </span>
         <span>Study Hub</span>
     </div>
