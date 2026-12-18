@@ -5,6 +5,7 @@ import {
     systemNotify, useNow, useStats, useStore, useToasts, weekStart, fmt12
 } from './shared'
 import Dashboard from './Dashboard'
+import { CrownIcon } from './icons'
 import Notes from './Notes'
 import Roadmap from './Roadmap'
 import { AccountButton, AccountModal, CloudSync } from './Account'
@@ -106,7 +107,7 @@ function TopBar({ page, go, onBackup, onAccount, onSound, onSettings, onPanels, 
                     </span>
                     <AccountButton onClick={onAccount} />
                     {fb.isAdmin(cloud.user) && cloud.access === 'approved' && (
-                        <button className="icon-btn app-desk" onClick={onAdmin} aria-label="Approve or remove accounts" title="Approve or remove accounts"><span className="tb-g" aria-hidden="true">👑</span></button>
+                        <button className="icon-btn app-desk" onClick={onAdmin} aria-label="Approve or remove accounts" title="Approve or remove accounts"><span className="tb-g crown" aria-hidden="true"><CrownIcon size={15} /></span></button>
                     )}
                     <button className="btn sm app-desk" onClick={onBackup} aria-label="Backup and restore" title={stale ? 'You have not backed up in over a week' : 'Backup and restore'}>
                         <span className="tb-g" aria-hidden="true">💾</span><span className="app-lbl"> Backup</span>{stale && <span className="app-dot" role="img" aria-label="Backup recommended" />}
@@ -519,6 +520,7 @@ const CSS = `
 .app-right .tb-g{display:grid;place-items:center;width:1em;height:1em;line-height:1;font-size:15px;
     font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif}
 .app-right .tb-g.sym{font-family:system-ui,sans-serif;font-size:15px}
+.app-right .tb-g.crown{color:#c9922f}
 .app-chip{display:inline-flex;align-items:center;gap:5px;font-variant-numeric:tabular-nums;border:1px solid var(--ln);background:var(--sf);border-radius:var(--pill);
     padding:0 9px;height:24px;font-weight:500;font-size:12px;white-space:nowrap;color:var(--tx2);font-variant-numeric:tabular-nums}
 .app-chip.lvl{gap:7px;color:var(--mu)}

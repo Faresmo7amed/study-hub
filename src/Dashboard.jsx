@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import Database from './Database'
 import { play } from './sound'
 import { Count, SlideSeg } from './motion'
+import { CrownIcon, FilterIcon } from './icons'
 import {
     BADGES, DAYS, MONTH_TIERS, STUDY_DEFAULT, TYPES, TYPE_KEYS, activeDaysIn, addDays, clamp, dayIndex, emptyWeek, hms, isHttp, iso, monthKey, monthLength, monthTrophies, tierState,
     normalizeUrl, notify, pad, parseISO, quoteOfDay, QUOTES, setStore, startOfDay, systemNotify, todayISO, tone, uid, until,
@@ -207,7 +208,7 @@ function TitleCard() {
             <ol className="ttl-tiers" aria-label="Titles of this month">
                 {MONTH_TIERS.map((t, i) => (
                     <li key={t.name} className={'ttl-tier' + (st.tier > i ? ' got' : '')} style={{ '--tc': t.color }} title={`${t.name}: ${st.needs[i]} active days`}>
-                        <span>{st.tier > i ? t.icon : '🔒'}</span>
+                        <span>{st.tier > i ? (t.icon === '👑' ? <CrownIcon size={15} className="crown" /> : t.icon) : '🔒'}</span>
                         <b>{t.name}</b>
                         <small>{st.needs[i]} days</small>
                     </li>
@@ -590,10 +591,10 @@ function WeekBoard() {
                 </div>
             </div>
             <SlideSeg className="seg wk-filters" label="Filter by type">
-                <button className={'btn sm' + (filter === 'all' ? ' on' : '')} onClick={() => setFilter('all')}>All</button>
+                <button className={'btn sm' + (filter === 'all' ? ' on' : '')} onClick={() => setFilter('all')}><span className="wk-lbl">All</span></button>
                 {TYPE_KEYS.map(k => (
                     <button key={k} className={'btn sm' + (filter === k ? ' on' : '')} onClick={() => setFilter(filter === k ? 'all' : k)} aria-pressed={filter === k}>
-                        <span className="wk-ico" aria-hidden="true">{TYPES[k].icon}</span>{TYPES[k].label}
+                        <span className="wk-ico"><FilterIcon type={k} /></span><span className="wk-lbl">{TYPES[k].label}</span>
                     </button>
                 ))}
                 <input id="wk-search" className="wk-search" type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search todos ( / )" aria-label="Search todos"
@@ -1074,7 +1075,7 @@ const CSS = `
     background:color-mix(in srgb,var(--tc,var(--ln2)) 12%,var(--sf2));border:1px solid color-mix(in srgb,var(--tc,var(--ln)) 40%,var(--ln))}
 .ttl-tiers{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
 .ttl-tier{display:grid;justify-items:center;gap:1px;padding:6px 2px;border-radius:8px;border:1px solid var(--ln);background:var(--sf2);opacity:.5;text-align:center}
-.ttl-tier span{font-size:15px;filter:grayscale(1)}
+.ttl-tier span{font-size:15px;filter:grayscale(1);display:grid;place-items:center;height:15px;line-height:1}
 .ttl-tier b{font-size:11px;font-weight:500;color:var(--tx2)}
 .ttl-tier small{color:var(--mu2);font-size:10px}
 .ttl-tier.got{opacity:1;border-color:color-mix(in srgb,var(--tc) 45%,var(--ln));background:color-mix(in srgb,var(--tc) 10%,var(--sf2))}
@@ -1133,7 +1134,16 @@ const CSS = `
 .wk-new:hover{color:var(--tx)}
 .wk-add{display:grid;gap:5px;margin-top:auto}
 .wk-add input,.wk-add select{height:29px;font-size:13px}
-.wk-search{margin-left:auto;width:200px;height:28px;font-size:13px}
+.wk-search{margin-left:auto;width:200px;height:25px;font-size:13px}
+/* One height for the whole filter row: a chip and the search box are the same 25px box.
+   The label is centred as a box (line-height 1, no baseline padding), and 25px leaves an even
+   number of pixels above and below the 9px ink of a 12.5px label, so the gaps come out equal. */
+.seg.wk-filters>.btn{height:25px;line-height:1;align-items:center;padding:0 9px}
+.wk-ico{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;flex:none;color:var(--mu)}
+.wk-lbl{display:inline-block;line-height:1;transform:translateY(1px)}
+.seg.wk-filters>.btn.on .wk-ico{color:var(--ac)}
+.ttl-tier .crown{color:#c9922f}
+.ttl-tier span svg{display:block;margin:0 auto}
 .wk-keys{margin:0;font-size:11.5px;color:var(--mu2)}
 .wk-keys kbd{font:500 10.5px var(--ui);padding:0 4px;border:1px solid var(--ln2);border-bottom-width:2px;border-radius:4px;background:var(--sf2)}
 .wk .seg{align-self:flex-start}
