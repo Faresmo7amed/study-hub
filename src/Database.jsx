@@ -13,7 +13,7 @@ import { textIcon } from './iconUtils'
    - sort, filter, search, hide properties, resize columns, footer calculations
    ============================================================ */
 
-const COLORS = { gray: '#7b8294', blue: '#3b82f6', green: '#22a06b', red: '#e5484d', orange: '#f08a24', yellow: '#d9a406', purple: '#8e6bf0', pink: '#e255a1', teal: '#17b8a6' }
+const COLORS = { gray: '#8b8478', blue: '#3f6a86', green: '#4a7d63', red: '#a8503f', orange: '#b4552f', yellow: '#9c7b3a', purple: '#8a4f63', pink: '#a8556b', teal: '#3f7a7a' }
 const COLOR_KEYS = Object.keys(COLORS)
 const STATUS = [
     { id: 'todo', name: 'Not started', color: 'gray' },
@@ -1453,7 +1453,8 @@ function DatabaseBlock({ blockId, canRemove, onRemove, group }) {
                         <button type="button" disabled={!group.canDown} onClick={() => group.move(1)} aria-label="Move group down" title="Move group down">↓</button>
                     </span>
                 )}
-                {db.order.map(id => (
+                {/* one table in the group: its name is already the heading below, so no tab repeats it */}
+                {db.order.length > 1 && db.order.map(id => (
                     <button key={id} role="tab" aria-selected={id === table.id} draggable
                         className={(id === table.id ? 'on' : '') + (over && over.kind === 'table' && over.id === id ? ' nt-tdrop-' + over.edge : '')}
                         onClick={() => { api.setActive(id); setPeekId(null); setQuery('') }}

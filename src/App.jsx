@@ -11,7 +11,7 @@ import { AccountButton, AccountModal, CloudSync } from './Account'
 import { SoundButton, SoundModal } from './SoundSettings'
 import { play } from './sound'
 import StudyGroup, { StudyPublisher } from './StudyGroup'
-import { LeftRail, RAIL_CSS, RightRail } from './Rails'
+import { RAIL_CSS, RightRail } from './Rails'
 import { SETTINGS_EVENT, SettingsModal } from './Settings'
 import { useSyncState } from './sync'
 import AuthGate from './AuthGate'
@@ -109,9 +109,9 @@ function TopBar({ page, go, onBackup, onAccount, onSound, onSettings, onPanels, 
                     </button>
                     <span className="app-desk"><SoundButton onClick={onSound} /></span>
                     <button className="icon-btn app-desk" onClick={onSettings} aria-label="Settings" title="Settings">⚙️</button>
-                    <button className="icon-btn app-railbtn" onClick={() => setUi({ ...ui, left: !ui.left })} aria-pressed={ui.left} aria-label="Toggle left sidebar" title="Toggle left sidebar">◧</button>
+                    <button className="icon-btn app-sheetbtn" onClick={onPanels} aria-label="Overview" title="Overview">◧</button>
                     <button className="icon-btn app-railbtn" onClick={() => setUi({ ...ui, right: !ui.right })} aria-pressed={ui.right} aria-label="Toggle right sidebar" title="Toggle right sidebar">◨</button>
-                    <button className="icon-btn app-desk" onClick={toggleTheme} aria-label="Switch theme" title="Switch theme">◐</button>
+                    <button className="icon-btn app-desk" onClick={toggleTheme} aria-label="Switch theme" title="Switch theme">🌙</button>
                     <button className="icon-btn app-more" onClick={() => setMore(!more)} aria-label="More" aria-expanded={more} aria-haspopup="menu">
                         ☰{stale && <span className="app-dot" aria-hidden="true" />}
                     </button>
@@ -136,7 +136,7 @@ function TopBar({ page, go, onBackup, onAccount, onSound, onSettings, onPanels, 
                             ...PAGES.map(p => [p.icon, p.label + (page === p.id ? ' (open)' : ''), () => go(p.id)]),
                             ...(fb.isAdmin(cloud.user) ? [['👑', 'Approve or remove accounts', onAdmin]] : []),
                             ...(cloud.phase === 'off' ? [] : [[cloud.user ? '☁️' : '🔑', cloud.user ? 'Account and sync' : 'Sign in to sync', onAccount]]),
-                            ['📋', 'Today and overview', onPanels],
+                            ['📋', 'Overview', onPanels],
                             ['💾', stale ? 'Backup (overdue)' : 'Backup and restore', onBackup],
                             [sound.on ? '🔊' : '🔇', sound.on ? 'Sound is on' : 'Sound is muted', onSound],
                             ['⚙️', 'Settings and links', onSettings],
@@ -156,12 +156,26 @@ function TopBar({ page, go, onBackup, onAccount, onSound, onSettings, onPanels, 
 /* ---------- Toasts ---------- */
 function Toasts() {
     const toasts = useToasts()
+    const [exiting, setExiting] = useState([])
+    const seen = useRef([])
+    // Toasts leave with a short fade: keep the node for the length of that animation only.
+    useEffect(() => {
+        const live = new Set(toasts.map(t => t.id))
+        const gone = seen.current.filter(t => !live.has(t.id))
+        seen.current = toasts
+        if (!gone.length) return
+        setExiting(x => [...x, ...gone])
+        const ids = new Set(gone.map(t => t.id))
+        const timer = setTimeout(() => setExiting(x => x.filter(t => !ids.has(t.id))), 200)
+        return () => clearTimeout(timer)
+    }, [toasts])
+    const list = toasts.map(t => [t, false]).concat(exiting.map(t => [t, true]))
     return (
         <div className="toasts" aria-live="polite">
-            {toasts.map(t => (
-                <div key={t.id} className={'toast' + (t.sticky ? ' sticky' : '')}>
-                    <span className="ico">{t.icon}</span>
-                    <div style={{ flex: 1, minWidth: 0 }}>
+            {list.map(([t, out]) => (
+                <div key={t.id} className={'toast' + (t.sticky ? ' sticky' : '') + (out ? ' out' : '')} aria-hidden={out ? 'true' : undefined}>
+                    <span className="ico" aria-hidden="true">{t.icon}</span>
+                    <div className="tx">
                         <b>{t.title}</b>
                         {t.body && <p>{t.body}</p>}
                         <div className="row">
@@ -171,12 +185,13 @@ function Toasts() {
                             {t.sticky && <button className="btn sm ghost" onClick={() => dismissToast(t.id)}>Dismiss</button>}
                         </div>
                     </div>
-                    {!t.sticky && <button className="icon-btn" onClick={() => dismissToast(t.id)} aria-label="Dismiss">×</button>}
+                    {!t.sticky && <button className="icon-btn toast-x" onClick={() => dismissToast(t.id)} aria-label="Dismiss">×</button>}
                 </div>
             ))}
         </div>
     )
 }
+
 
 /* ---------- Event reminders (run on every page) ---------- */
 function Reminders() {
@@ -365,13 +380,12 @@ function BackupModal({ onClose }) {
     )
 }
 
-/* ---------- Today and overview, for screens too small for the sidebars ---------- */
+/* ---------- Overview sheet, for screens too small for the right sidebar ---------- */
 function PanelsModal({ onClose }) {
     return (
         <div className="modal-back sheet-back" onMouseDown={e => e.target === e.currentTarget && onClose()}>
-            <div className="modal sheet-modal" role="dialog" aria-label="Today and overview">
-                <div className="row"><h2 className="grow" style={{ margin: 0 }}>Today and overview</h2><button className="btn sm" onClick={onClose}>Close</button></div>
-                <LeftRail sheet />
+            <div className="modal sheet-modal" role="dialog" aria-label="Overview">
+                <div className="row"><h2 className="grow" style={{ margin: 0 }}>Overview</h2><button className="btn sm" onClick={onClose}>Close</button></div>
                 <RightRail sheet />
             </div>
         </div>
@@ -450,7 +464,6 @@ export default function App() {
             <AuthGate>
                 <TopBar page={page} go={go} onBackup={() => setBackup(true)} onAccount={() => setAccount(true)} onSound={() => setSoundOpen(true)} onSettings={() => setSettingsOpen(true)} onPanels={() => setPanels(true)} onAdmin={() => setAdminOpen(true)} />
                 <div className="app-shell">
-                    {ui.left && page !== 'notes' && <LeftRail />}
                     <main>
                         {page === 'notes' && <Notes />}
                         {page === 'roadmap' && <Roadmap />}
@@ -501,7 +514,7 @@ const CSS = `
 .app-cloud.synced{color:var(--ok)}
 .app-cloud.offline,.app-cloud.error{color:var(--wip)}
 .app-cloud.choose{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,var(--ln))}
-.app-railbtn,.app-more{display:none}
+.app-railbtn,.app-more,.app-sheetbtn{display:none}
 .app-bottom{display:none}
 .app-more{font-size:17px;width:30px;height:30px}
 .app-moreback{position:fixed;inset:0;z-index:65}
@@ -516,7 +529,8 @@ const CSS = `
 .rail{display:none;flex:none;width:264px;gap:12px;align-content:start;position:sticky;top:60px;
     max-height:calc(100vh - 68px);overflow:auto;padding:16px 10px 16px 16px;scrollbar-width:thin}
 .rail.r{width:320px;padding:16px 16px 16px 0}
-@media(min-width:1100px){.rail.l{display:grid}.app-railbtn{display:inline-grid}}
+@media(min-width:1100px){.app-railbtn{display:inline-grid}.app-sheetbtn{display:none!important}}
+@media(max-width:1099px){.app-sheetbtn{display:inline-grid}}
 @media(min-width:1400px){.rail.r{display:grid}}
 .sheet-back{align-items:end;padding:0}
 .sheet-modal{width:min(560px,100%);max-height:92vh;border-radius:18px 18px 0 0;display:grid;gap:14px;align-content:start}

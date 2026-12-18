@@ -685,14 +685,25 @@ input[type=file]{height:auto;padding:6px;font-size:13px}
 .field{display:grid;gap:5px;margin-bottom:12px}
 
 /* ---------- toasts ---------- */
-.toasts{position:fixed;right:18px;bottom:18px;z-index:100;display:grid;gap:10px;width:min(360px,calc(100vw - 36px))}
-.toast{display:flex;gap:11px;align-items:flex-start;background:var(--sf);border:1px solid var(--ln);
-    border-left:3px solid var(--ac);border-radius:var(--r2);padding:12px 13px;box-shadow:var(--shadow-lg);animation:slide .26s cubic-bezier(.2,.9,.3,1.1)}
-.toast.sticky{border-left-color:var(--wip)}
-.toast .ico{font-size:20px;line-height:1.1}
-.toast b{display:block;font-size:13.5px;font-weight:600}
-.toast p{margin:2px 0 8px;color:var(--mu);font-size:12.5px;line-height:1.45}
-.toast .row{gap:6px}
+.toasts{position:fixed;right:20px;bottom:20px;z-index:100;display:grid;gap:8px;width:min(372px,calc(100vw - 32px));justify-items:stretch}
+.toast{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:11px;align-items:start;
+    background:color-mix(in srgb,var(--sf) 94%,var(--bg2));border:1px solid var(--ln2);border-radius:14px;
+    padding:11px 12px;box-shadow:var(--shadow-lg);animation:toast-in .24s cubic-bezier(.16,.84,.44,1) both}
+.toast.sticky{border-color:color-mix(in srgb,var(--wip) 38%,var(--ln2))}
+.toast .ico{display:grid;place-items:center;width:26px;height:26px;border-radius:8px;background:var(--sf2);
+    border:1px solid var(--ln);font-size:14px;line-height:1}
+.toast.sticky .ico{background:color-mix(in srgb,var(--wip) 13%,var(--sf2));border-color:color-mix(in srgb,var(--wip) 30%,var(--ln))}
+.toast .tx{min-width:0;display:grid;gap:2px}
+.toast b{font-size:13px;font-weight:600;letter-spacing:-.005em;color:var(--tx)}
+.toast p{margin:0;color:var(--mu);font-size:12.5px;line-height:1.45;overflow-wrap:anywhere}
+.toast .row{gap:6px;margin-top:7px}
+.toast .row:empty{display:none}
+.toast .toast-x{width:22px;height:22px;font-size:14px;border-radius:6px;color:var(--mu2);margin:-2px -2px 0 0}
+.toast .toast-x:hover{background:var(--sf2);color:var(--tx)}
+.toast.out{animation:toast-out .2s ease-in forwards}
+@keyframes toast-in{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes toast-out{to{opacity:0;transform:translateY(6px) scale(.99)}}
+@media(prefers-reduced-motion:reduce){.toast,.toast.out{animation-duration:.01ms}}
 
 /* ---------- icons in text ---------- */
 .ic-img{object-fit:contain;border-radius:4px;display:inline-block;vertical-align:middle;flex:none}

@@ -3,15 +3,34 @@ import Database from './Database'
 import { play } from './sound'
 import {
     BADGES, DAYS, MONTH_TIERS, STUDY_DEFAULT, TYPES, TYPE_KEYS, activeDaysIn, addDays, clamp, dayIndex, emptyWeek, hms, isHttp, iso, monthKey, monthLength, monthTrophies, tierState,
-    normalizeUrl, notify, pad, parseISO, quoteOfDay, QUOTES, setStore, startOfDay, systemNotify, todayISO, uid, until,
+    normalizeUrl, notify, pad, parseISO, quoteOfDay, QUOTES, setStore, startOfDay, systemNotify, todayISO, tone, uid, until,
     useNow, useStats, useStore, weekStart, fmt12
 } from './shared'
 import { EVENT_COLORS, carryYesterday, openTodoDetails, removeEvent, toggleTodo, toggleEvent} from './todoActions'
 import { ShiftModal, detailsBadge } from './TodoTools'
-import { STREAK_MIN, fmtMin, saveMyGoal } from './StudyGroup'
+import { MAX_SESSION, STREAK_MIN, fmtMin, pauseSession, resumeSession, runActive, runElapsed, runRunning, saveMyGoal, startSession, stopSession, streakOf } from './StudyGroup'
+import { useSyncState } from './sync'
 import Contributions from './Heatmap'
 
 const fmtShort = d => d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+
+/* The five todo row actions: one stroke system, one box, one colour. */
+const ACT_ICONS = {
+    edit: ['M3.2 12.8l.7-2.9 6.3-6.3 2.2 2.2-6.3 6.3z', 'M9.4 3.9l2.2 2.2'],
+    details: ['M6 3H3v3', 'M10 3h3v3', 'M3 10v3h3', 'M13 10v3h-3'],
+    move: ['M3 8h9', 'M9.4 5.2 12.2 8l-2.8 2.8'],
+    duplicate: ['M5.8 5.8h7.4v7.4H5.8z', 'M3 10.4V3h7.4'],
+    del: ['M4.4 4.4l7.2 7.2', 'M11.6 4.4l-7.2 7.2'],
+}
+function ActIcon({ name }) {
+    return (
+        <svg className="td-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7"
+            strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+            {ACT_ICONS[name].map((d, i) => <path key={i} d={d} />)}
+        </svg>
+    )
+}
+
 
 /* ============================================================
    Today: date, live clock and how much of the day is gone
@@ -370,11 +389,11 @@ function TodoItem({ todo, day, onToggle, onEdit, onDelete, onDropOn, onShift, on
                             {todo.pomos > 0 && <span className="td-pomo" title="Focus sessions spent on this todo">🍅 {todo.pomos}</span>}
                             {todo.rid && <span className="td-pomo" title="Repeats automatically">🔁</span>}
                             <div className="td-acts">
-                                <button className="icon-btn" onClick={startEdit} aria-label={`Edit ${todo.text}`} title="Edit">✎</button>
-                                <button className="icon-btn" onClick={() => openTodoDetails(todo.id)} aria-label={`Open details of ${todo.text}`} title="Open details">⤢</button>
-                                <button className="icon-btn" onClick={() => onShift(todo)} aria-label={`Move ${todo.text} to another day`} title="Move to another day">→</button>
-                                <button className="icon-btn" onClick={() => onDup(todo)} aria-label={`Duplicate ${todo.text}`} title="Duplicate this todo">⧉</button>
-                                <button className="icon-btn td-x" onClick={() => onDelete(todo.id)} aria-label="Delete todo" title="Delete">×</button>
+                                <button className="td-act" onClick={startEdit} aria-label={`Edit ${todo.text}`} title="Edit"><ActIcon name="edit" /></button>
+                                <button className="td-act" onClick={() => openTodoDetails(todo.id)} aria-label={`Open details of ${todo.text}`} title="Open details"><ActIcon name="details" /></button>
+                                <button className="td-act" onClick={() => onShift(todo)} aria-label={`Move ${todo.text} to another day`} title="Move to another day"><ActIcon name="move" /></button>
+                                <button className="td-act" onClick={() => onDup(todo)} aria-label={`Duplicate ${todo.text}`} title="Duplicate this todo"><ActIcon name="duplicate" /></button>
+                                <button className="td-act td-x" onClick={() => onDelete(todo.id)} aria-label="Delete todo" title="Delete"><ActIcon name="del" /></button>
                             </div>
                         </div>
                     </>
@@ -706,7 +725,7 @@ export function CalendarCard() {
                             {(() => { const n = (((todos[iso(weekStart(d))] || [])[dayIndex(d)]) || []).length; return n > 0 ? <span className="cal-todo-n" title={`${n} todo${n > 1 ? 's' : ''}`}>☑ {n}</span> : null })()}
                             {past && <span className={'cal-check' + (active ? ' hot' : '')} title={active ? 'Day passed, you were active' : 'Day passed'}>✓</span>}
                             <span className="cal-evs">
-                                {evs.slice(0, 2).map(e => <i key={e.id} style={{ '--c': e.color }}>{e.done ? '✓ ' : ''}{e.time ? fmt12(e.time) + ' ' : ''}{e.title}</i>)}
+                                {evs.slice(0, 2).map(e => <i key={e.id} style={{ '--c': tone(e.color) }}>{e.done ? '✓ ' : ''}{e.time ? fmt12(e.time) + ' ' : ''}{e.title}</i>)}
                                 {evs.length > 2 && <em>+{evs.length - 2} more</em>}
                             </span>
                         </button>
@@ -728,7 +747,7 @@ export function CalendarCard() {
                 {selEvents.length === 0 && <p className="muted small">No events on this day.</p>}
                 <ul className="cal-evlist">
                     {selEvents.map(e => (
-                        <li key={e.id} style={{ '--c': e.color }}>
+                        <li key={e.id} style={{ '--c': tone(e.color) }}>
                             <span className="cal-dot" />
                             <input type="checkbox" checked={!!e.done} onChange={() => toggleEvent(e.id)} aria-label={`Mark ${e.title} done`} />
                             <span className="cal-time">{e.time ? fmt12(e.time) : 'All day'}</span>
@@ -774,7 +793,7 @@ function Upcoming() {
             {list.length === 0 && <p className="muted small">No upcoming events. Add one from the calendar and it will remind you.</p>}
             <ul className="up-list">
                 {list.map(e => (
-                    <li key={e.id} style={{ '--c': e.color }}>
+                    <li key={e.id} style={{ '--c': tone(e.color) }}>
                         <span className="cal-dot" />
                         <div className="grow">
                             <b>{e.title}</b>
@@ -800,6 +819,20 @@ function Pomodoro() {
     const [focus, , updateFocus] = useStore('focus', {})
     const [todos, , updateTodos] = useStore('todos', {})
     const [taskId, setTaskId] = useState('')
+    // second tab: the study timer that used to live in the left rail
+    const [tab, setTab] = useState('focus')
+    const { user } = useSyncState()
+    const [run] = useStore('studyrun', {})
+    const [study] = useStore('studygroup', STUDY_DEFAULT)
+    const [settings] = useStore('settings', { dailyGoal: 3 })
+    const hideStudy = Boolean((settings.hide || {}).study)
+    const studyActive = runActive(run)
+    const studyRunning = runRunning(run)
+    const studyNow = useNow(studyRunning ? 1000 : 60000)
+    const studyElapsed = runElapsed(run, studyNow.getTime())
+    const studyToday = todayISO()
+    const studyMins = (study.days[studyToday] || 0) + Math.min(MAX_SESSION, Math.floor(studyElapsed / 60000))
+    const { streak: studyStreak } = streakOf({ ...study.days, [studyToday]: studyMins }, studyToday)
     const endRef = useRef(0)
     const tickRef = useRef(0) // last moment the page was alive while the timer ran
     const total = (mode === 'focus' ? mins : 5) * 60
@@ -854,6 +887,7 @@ function Pomodoro() {
     }, [running, left, mode])
 
     const toggle = () => {
+        setTab('focus')
         if (!running) {
             endRef.current = Date.now() + left * 1000
             tickRef.current = Date.now()
@@ -888,22 +922,46 @@ function Pomodoro() {
     }, [])
 
     return (
-        <section className="card side-card" aria-label="Focus timer">
-            <div className="row"><h3 className="grow">Focus timer</h3><span className="small muted">🍅 {sessions} today</span></div>
-            <div className="seg" role="group" aria-label="Session length">
-                {[15, 25, 50].map(m => <button key={m} className={'btn sm' + (mins === m && mode === 'focus' ? ' on' : '')} onClick={() => pickMins(m)}>{m} min</button>)}
+        <section className="card side-card" aria-label="Focus and study timer">
+            <div className="row">
+                <div className="seg" role="group" aria-label="Timer">
+                    <button className={'btn sm' + (tab === 'focus' ? ' on' : '')} onClick={() => setTab('focus')} aria-pressed={tab === 'focus'}>Focus</button>
+                    {!hideStudy && <button className={'btn sm' + (tab === 'study' ? ' on' : '')} onClick={() => setTab('study')} aria-pressed={tab === 'study'}>Study</button>}
+                </div>
+                <span className="grow" />
+                <span className="small muted">{tab === 'study' ? `📚 ${studyStreak}d` : `🍅 ${sessions} today`}</span>
             </div>
-            <select className="pomo-task" value={taskId} onChange={e => setTaskId(e.target.value)} aria-label="Todo to focus on">
-                <option value="">Focus on: no todo</option>
-                {openToday.map(t => <option key={t.id} value={t.id}>{t.text.slice(0, 40)}{t.pomos ? ` · 🍅${t.pomos}` : ''}</option>)}
-            </select>
-            <div className={'pomo-time' + (mode === 'break' ? ' brk' : '')} aria-live="off">{pad(Math.floor(left / 60))}:{pad(left % 60)}</div>
-            <p className="muted small" style={{ textAlign: 'center' }}>{mode === 'focus' ? 'Focus' : 'Break'}</p>
-            <div className="bar"><i style={{ width: (100 * (total - left)) / total + '%' }} /></div>
-            <div className="row" style={{ justifyContent: 'center' }}>
-                <button className="btn primary" onClick={toggle}>{running ? 'Pause' : left < total ? 'Resume' : 'Start'}</button>
-                <button className="btn" onClick={reset}>Reset</button>
-            </div>
+            {tab === 'study' ? (
+                <>
+                    <div className={'pomo-time' + (studyRunning ? ' run' : '')}>{hms(studyElapsed)}</div>
+                    <div className="bar"><i className={studyMins >= STREAK_MIN ? 'full' : ''} style={{ width: Math.min(100, (100 * studyMins) / STREAK_MIN) + '%' }} /></div>
+                    <p className="muted small" style={{ textAlign: 'center', margin: 0 }}>{fmtMin(studyMins)} today · {studyMins >= STREAK_MIN ? 'streak day secured ✅' : `${STREAK_MIN - studyMins} min to keep the streak`}</p>
+                    <div className="row" style={{ justifyContent: 'center' }}>
+                        {!studyActive && <button className="btn primary" onClick={() => startSession(user)}>Start studying</button>}
+                        {studyActive && (studyRunning
+                            ? <button className="btn grow" onClick={() => pauseSession(user)}>Pause</button>
+                            : <button className="btn primary grow" onClick={() => resumeSession(user)}>Resume</button>)}
+                        {studyActive && <button className="btn danger grow" onClick={() => stopSession(user)}>Stop & Save</button>}
+                    </div>
+                </>
+            ) : (
+                <>
+                <div className="seg" role="group" aria-label="Session length">
+                    {[15, 25, 50].map(m => <button key={m} className={'btn sm' + (mins === m && mode === 'focus' ? ' on' : '')} onClick={() => pickMins(m)}>{m} min</button>)}
+                </div>
+                <select className="pomo-task" value={taskId} onChange={e => setTaskId(e.target.value)} aria-label="Todo to focus on">
+                    <option value="">Focus on: no todo</option>
+                    {openToday.map(t => <option key={t.id} value={t.id}>{t.text.slice(0, 40)}{t.pomos ? ` · 🍅${t.pomos}` : ''}</option>)}
+                </select>
+                <div className={'pomo-time' + (mode === 'break' ? ' brk' : '')} aria-live="off">{pad(Math.floor(left / 60))}:{pad(left % 60)}</div>
+                <p className="muted small" style={{ textAlign: 'center' }}>{mode === 'focus' ? 'Focus' : 'Break'}</p>
+                <div className="bar"><i style={{ width: (100 * (total - left)) / total + '%' }} /></div>
+                <div className="row" style={{ justifyContent: 'center' }}>
+                    <button className="btn primary" onClick={toggle}>{running ? 'Pause' : left < total ? 'Resume' : 'Start'}</button>
+                    <button className="btn" onClick={reset}>Reset</button>
+                </div>
+                </>
+            )}
         </section>
     )
 }
@@ -953,7 +1011,9 @@ const CSS = `
 .dash-side{display:grid;gap:16px}
 .dash-fit{min-width:0;max-width:100%;overflow-x:auto;padding-bottom:20px;margin-bottom:-20px}
 .dash-jump{display:flex;flex-wrap:wrap;gap:4px;margin:-6px 0 0}
-.side-card{padding:16px;display:grid;gap:10px}
+.side-card{padding:16px;display:grid;gap:10px;align-content:start;min-width:0}
+.side-card>.row{flex-wrap:wrap}
+.side-card>.row>h3{min-width:0;overflow-wrap:break-word}
 .side-card h3{font-size:14px;font-family:var(--ui);font-weight:600;letter-spacing:.01em;color:var(--tx2)}
 .dash>.card,.dash-hero>.card,.dash-grid>.card,.side-card{animation:rise .3s both}
 
@@ -1041,19 +1101,19 @@ const CSS = `
 /* ---------- focus timer ---------- */
 .pomo-task{height:30px}
 .pomo-time{font:500 38px/1.1 var(--ui);font-variant-numeric:tabular-nums;text-align:center;letter-spacing:-.02em;margin:2px 0 0}
-.pomo-time.brk{color:var(--ok)}
+.pomo-time.brk,.pomo-time.run{color:var(--ok)}
 .side-card p.muted.small[style*="center"]{margin:0}
 
 /* ---------- week board ---------- */
-.wk{padding:16px;display:grid;gap:12px}
+.wk{padding:16px;display:grid;gap:12px;container-type:inline-size}
 .wk-head{display:flex;gap:12px 20px;align-items:center;flex-wrap:wrap}
 .wk-head h2{font-size:20px}
 .wk-head p{margin:1px 0 0;font-size:12px}
 .wk-prog{flex:1;min-width:180px;max-width:320px;display:grid;gap:4px}
 .wk-prog .bar{margin:0}
 .wk-head>.row{gap:4px}
-.wk-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px;padding-bottom:6px}
-.wk-col{background:var(--sf2);border:1px solid var(--ln);border-radius:10px;padding:10px 10px 8px;display:flex;flex-direction:column;gap:8px;min-height:210px;
+.wk-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding-bottom:6px}
+.wk-col{background:var(--sf2);border:1px solid var(--ln);border-radius:10px;padding:10px 10px 8px;display:flex;flex-direction:column;gap:8px;min-height:0;
     transition:border-color .15s,background .15s}
 .wk-col.today{border-color:color-mix(in srgb,var(--ac) 55%,var(--ln));background:color-mix(in srgb,var(--ac) 4%,var(--sf2))}
 .wk-col.past h3{color:var(--mu)}
@@ -1086,7 +1146,7 @@ const CSS = `
 .td-main{min-width:0;display:grid;gap:4px}
 .td-title{min-width:0}
 .td-text{all:unset;cursor:text;font-size:13.5px;line-height:1.4;color:var(--tx);
-    display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;max-width:100%}
+    display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:break-word;word-break:normal;hyphens:none;max-width:100%}
 .td-text:hover{color:var(--ac)}
 .td-text:focus-visible{outline:2px solid var(--ac);outline-offset:2px;border-radius:3px}
 .td.done .td-text{text-decoration:line-through;color:var(--mu2)}
@@ -1101,15 +1161,18 @@ const CSS = `
 .td-acts{display:flex;gap:0;align-items:center;margin-left:auto;opacity:0;transition:opacity .12s}
 .td:hover .td-acts,.td:focus-within .td-acts{opacity:1}
 @media(hover:none){.td-acts{opacity:1}}
-.td-acts .icon-btn{width:22px;height:22px;font-size:12.5px;color:var(--mu2)}
-.td-acts .icon-btn:hover{color:var(--tx);background:var(--sf3)}
-.td-x:hover{color:var(--bad)!important;background:var(--bad-soft)!important}
+.td-act{width:24px;height:24px;display:grid;place-items:center;padding:0;border:1px solid transparent;border-radius:6px;
+    background:none;color:var(--mu2);cursor:pointer;transition:color .12s,background .12s,border-color .12s}
+.td-act:hover{color:var(--tx);background:var(--sf2);border-color:var(--ln)}
+.td-act:focus-visible{outline:2px solid var(--ac);outline-offset:1px;color:var(--tx)}
+.td-act .td-ico{width:14px;height:14px;display:block}
 .td-edit{display:grid;gap:5px;width:100%}
 .td-edit input{height:28px;font-size:13px}
 
 /* ---------- page layout rows ---------- */
 .dash-pair{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px;align-items:start}
-.dash-tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;align-items:start}
+.dash-tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;align-items:stretch}
+.dash-tools>*{height:100%}
 @media(max-width:1400px){.dash-tools{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:1100px){.dash-pair{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){.dash-tools{grid-template-columns:minmax(0,1fr)}}
@@ -1117,4 +1180,70 @@ const CSS = `
 /* one todo: title line, quiet actions, compact type pill */
 .td-title{display:flex;flex-wrap:wrap;gap:3px 5px;align-items:baseline;min-width:0}
 .td-type{max-width:104px}
+
+/* ============================================================
+   Responsive
+   The week board follows the width it actually has, so the sidebars cannot squeeze it.
+   Below 1180px of board the days stack: one day per row, same add, drag, edit and carry.
+   ============================================================ */
+@container (min-width:720px){
+.wk-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.wk-col{min-height:150px}
+}
+@container (min-width:1180px){
+.wk-grid{grid-template-columns:repeat(7,minmax(0,1fr));gap:12px}
+.wk-col{min-height:210px}
+}
+@container (max-width:719px){
+.wk-head{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.wk-head .seg{width:100%;max-width:100%;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:thin;padding-bottom:2px}
+.wk-search{margin-left:0;width:100%;max-width:100%}
+.wk-head .row{flex-wrap:wrap}
+.wk-col{padding:12px 12px 10px}
+.wk-col-head{gap:8px}
+.wk-col-head h3{font-size:14px}
+.td-text{-webkit-line-clamp:4}
+.wk-empty{text-align:left;padding:4px 2px;border:0}
+}
+@media(max-width:1400px){
+.dash-tools{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:1100px){
+.dash-hero,.dash-grid,.dash-pair{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:900px){
+.dash{padding:14px 12px 88px;gap:14px}
+.dash-hero{gap:14px}
+.dc{padding:16px 18px}
+.dash-jump{margin:0}
+}
+@media(max-width:700px){
+.dc{grid-template-columns:minmax(0,1fr)}
+.dc-ring{width:104px;height:104px;justify-self:start;margin-top:4px}
+.dc h1{font-size:24px}
+.dash-tools{grid-template-columns:minmax(0,1fr)}
+.ttl-tiers{grid-template-columns:repeat(3,minmax(0,1fr))}
+.wr-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:640px){
+.wk{padding:12px}
+.wk-head{gap:10px}
+.wk-head h2{font-size:18px}
+.wk-prog{max-width:none;min-width:100%}
+.wk .seg{flex-wrap:nowrap;overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
+.wk .seg>.btn{flex:none}
+.wk-search{width:100%;margin-left:0}
+.wk-keys{display:none}
+.side-card{padding:14px}
+.st-badge{width:22px;height:22px;font-size:12px}
+.st-day span{width:22px;height:22px}
+.ttl-head h2{font-size:17px}
+.ttl-badge{width:38px;height:38px;font-size:22px}
+}
+@media(max-width:400px){
+.dc h1{font-size:22px}
+.dc-clock{font-size:22px}
+.dc-meta{gap:10px;font-size:11.5px}
+.pomo-time{font-size:32px}
+}
 `

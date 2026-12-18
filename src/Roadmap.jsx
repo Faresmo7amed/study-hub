@@ -1938,7 +1938,7 @@ const CSS = `
 .rm-fill{fill:none;stroke:var(--ok);stroke-width:5;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .8s ease;filter:drop-shadow(0 0 5px var(--ok))}.rm-fill.on{stroke-dashoffset:0}
 .rm-sl{fill:none;stroke:var(--ln);stroke-width:2;stroke-dasharray:4 5}.rm-sl.on{stroke:var(--ok);stroke-dasharray:none;stroke-width:2.5}
 .rm-node{position:absolute;width:230px;background:var(--sf);border:1.5px solid var(--mu);border-radius:8px;padding:10px 12px;transition:border-color .2s,background .2s,opacity .2s,transform .15s,box-shadow .2s}
-.rm-node.s{width:170px;padding:8px 10px;border-radius:6px}
+.rm-node.s{width:180px;padding:8px 10px;border-radius:6px}
 /* every priority has its own colour: a tint inside, a coloured border, and a different border style as a second clue */
 .p-must{--pc:var(--c-must);border-width:2px;border-style:solid}
 .p-rec{--pc:var(--c-rec);border-width:1.5px;border-style:solid}
@@ -2019,12 +2019,12 @@ const CSS = `
 .rm-addfirst{position:absolute;left:0;width:100%;border:1.5px dashed var(--ln);border-radius:8px;background:none;color:var(--mu);padding:10px;cursor:pointer;font-size:13px}.rm-addfirst:hover{border-color:var(--ac);color:var(--ac)}
 .rm-node,.rm-th,.rm-addsub,.rm-addfirst,.rm-gate{box-sizing:border-box}
 .rm-node{position:absolute;height:132px;padding:8px 12px}
-.rm-node.s{height:50px;padding:6px 10px}
+.rm-node.s{height:56px;padding:7px 10px}
 .rm-node.sel{box-shadow:0 0 0 3px var(--ac)}
 .rm-node.pickable{cursor:crosshair}.rm-node.pickable:hover{box-shadow:0 0 0 3px var(--ac)}
 .rm-body{position:relative;height:100%;overflow:hidden;align-content:start;gap:2px}
 .rm-body b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:15px;line-height:1.2}
-.rm-node.s .rm-body b{-webkit-line-clamp:1;font-size:13px}
+.rm-node.s .rm-body b{-webkit-line-clamp:2;font-size:13px;overflow-wrap:anywhere}
 .rm-body em{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rm-body small{-webkit-line-clamp:2;line-height:1.25}
 .rm-foot{display:flex;gap:8px;align-items:baseline;min-width:0;overflow:hidden;white-space:nowrap}
@@ -2032,10 +2032,12 @@ const CSS = `
 .rm-body .rm-bar{position:absolute;left:0;right:0;bottom:0;margin:0}
 .rm-node.s .rm-body .rm-bar{display:none}
 .rm-node.s.linked .rm-body .rm-bar{display:block}
-.rm-drag{position:absolute;left:-1px;top:50%;transform:translateY(-50%);font-size:12px;color:var(--mu);cursor:grab;opacity:0;padding:2px 0;line-height:1;z-index:2}
+.rm-drag{position:absolute;left:-18px;top:50%;transform:translateY(-50%);width:16px;height:34px;display:grid;place-items:center;
+    font-size:15px;color:var(--mu);cursor:grab;opacity:0;border-radius:5px;line-height:1;z-index:2}
+.rm-drag:hover{background:var(--sf2);color:var(--tx)}
 .rm-node:hover>.rm-drag{opacity:.7}
 .rm-node>.rm-chk,.rm-node>.rm-go,.rm-node>.rm-ic{z-index:2}
-.rm-act{position:absolute;top:-17px;right:8px;display:none;gap:1px;background:var(--sf);border:1px solid var(--ln);border-radius:8px;padding:2px;z-index:3;box-shadow:var(--shadow)}
+.rm-act{position:absolute;top:-34px;right:6px;display:none;gap:1px;background:var(--sf);border:1px solid var(--ln);border-radius:8px;padding:3px;z-index:3;box-shadow:var(--shadow)}
 .rm-node:hover>.rm-act,.rm-node:focus-within>.rm-act{display:flex}
 .rm-vp.moding .rm-act{display:none!important}
 .rm-gate{position:absolute;height:54px}
