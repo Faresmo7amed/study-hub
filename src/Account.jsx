@@ -24,7 +24,7 @@ export function AccountButton({ onClick }) {
     const [icon, label] = PHASE[s.phase] || PHASE.loading
     return (
         <button className={'btn sm app-cloud ' + s.phase} onClick={onClick} aria-label={`Cloud sync: ${label}`} title={s.message || `Cloud sync: ${label}`}>
-            <span aria-hidden="true">{icon}</span><span className="app-lbl"> {label}</span>
+            <span className="tb-g" aria-hidden="true">{icon}</span><span className="app-lbl"> {label}</span>
         </button>
     )
 }

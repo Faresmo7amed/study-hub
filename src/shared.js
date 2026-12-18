@@ -774,15 +774,47 @@ input[type=file]{height:auto;padding:6px;font-size:13px}
 @keyframes island-out{to{transform:translate(-50%,-150%) scale(.94);opacity:0}}
 
 /* ---------- motion: the same quiet language, never bouncy ---------- */
-.btn{transition:background .14s,border-color .14s,color .14s,box-shadow .14s,transform .14s cubic-bezier(.2,.7,.3,1)}
-.btn:hover{transform:translateY(-1px);box-shadow:0 2px 8px -5px rgba(28,27,25,.35)}
-.btn:active{transform:translateY(0) scale(.985)}
-.btn:disabled:hover{transform:none;box-shadow:none}
-.icon-btn{transition:background .14s,color .14s,border-color .14s,transform .14s cubic-bezier(.2,.7,.3,1)}
-.icon-btn:hover{transform:translateY(-1px)}
-.icon-btn:active{transform:translateY(0) scale(.96)}
-.bar i{transition:width .6s cubic-bezier(.2,.7,.3,1)}
-.bar:hover i{background:color-mix(in srgb,var(--ac) 88%,var(--tx))}
+@property --spin{syntax:'<angle>';initial-value:0deg;inherits:false}
+.btn{transition:background .16s,border-color .16s,color .16s,box-shadow .16s,transform .16s cubic-bezier(.2,.7,.3,1)}
+.btn:hover{transform:translateY(-1px);box-shadow:0 3px 12px -7px rgba(28,27,25,.55),0 0 0 1px color-mix(in srgb,var(--ac) 16%,transparent)}
+.btn:active{transform:translateY(0) scale(.985);box-shadow:none}
+.btn:disabled,.btn[disabled]{opacity:.4;filter:saturate(.3);box-shadow:none;transform:none;cursor:not-allowed}
+.btn:disabled:hover{transform:none;box-shadow:none;background:var(--sf);border-color:var(--ln2)}
+.icon-btn,.ic-btn,.rm-thb button,.rm-act button,.rm-zoombar button{transition:background .16s,color .16s,border-color .16s,transform .16s cubic-bezier(.2,.7,.3,1),box-shadow .16s}
+.icon-btn:hover,.ic-btn:hover{transform:translateY(-1px);box-shadow:0 3px 10px -7px rgba(28,27,25,.6)}
+.icon-btn:active,.ic-btn:active{transform:translateY(0) scale(.94)}
+.icon-btn:disabled,.ic-btn:disabled{opacity:.38;filter:saturate(.3);transform:none;cursor:not-allowed}
+
+/* progress bars: the fill eases to its new width, with a slow light travelling along it */
+.bar i{position:relative;overflow:hidden;transition:width .55s cubic-bezier(.2,.7,.3,1)}
+.bar i::after{content:'';position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(100deg,transparent 22%,rgba(255,255,255,.34) 50%,transparent 78%);
+    transform:translateX(-100%);animation:bar-sheen 2.6s ease-in-out infinite}
+@keyframes bar-sheen{0%{transform:translateX(-100%)}55%,100%{transform:translateX(100%)}}
+
+/* the number cards carry a slow border light, masked so the card face stays clean */
+.num-card{position:relative;isolation:isolate}
+.num-card::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;padding:1px;pointer-events:none;
+    background:conic-gradient(from var(--spin),
+        color-mix(in srgb,var(--ac) 48%,transparent) 0deg,
+        color-mix(in srgb,var(--ac) 34%,transparent) 80deg,
+        color-mix(in srgb,var(--ac) 48%,transparent) 180deg,
+        color-mix(in srgb,var(--ac) 34%,transparent) 260deg,
+        color-mix(in srgb,var(--ac) 48%,transparent) 360deg);
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+    mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;
+    animation:card-spin 7s linear infinite}
+@keyframes card-spin{to{--spin:360deg}}
+
+/* segmented controls: the active highlight slides instead of cutting */
+.seg-slide{position:relative}
+.seg-pill{position:absolute;top:0;left:0;width:var(--pw,0);height:var(--ph,0);transform:translate(var(--px,0),var(--py,0));
+    border-radius:calc(var(--r1) - 1px);background:var(--sf);border:1px solid var(--ln2);
+    box-shadow:0 1px 2px rgba(0,0,0,.06);pointer-events:none;z-index:0;
+    transition:transform .2s cubic-bezier(.2,.7,.3,1),width .2s cubic-bezier(.2,.7,.3,1),height .2s cubic-bezier(.2,.7,.3,1)}
+.seg-slide>.btn{position:relative;z-index:1;background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+.seg-slide>.btn:hover{background:color-mix(in srgb,var(--sf3) 70%,transparent)!important}
+.seg-slide>.btn.on{color:var(--tx)}
 .num{font-variant-numeric:tabular-nums}
 
 @keyframes fade{from{opacity:0}to{opacity:1}}

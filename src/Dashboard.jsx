@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Database from './Database'
 import { play } from './sound'
-import { Count } from './motion'
+import { Count, SlideSeg } from './motion'
 import {
     BADGES, DAYS, MONTH_TIERS, STUDY_DEFAULT, TYPES, TYPE_KEYS, activeDaysIn, addDays, clamp, dayIndex, emptyWeek, hms, isHttp, iso, monthKey, monthLength, monthTrophies, tierState,
     normalizeUrl, notify, pad, parseISO, quoteOfDay, QUOTES, setStore, startOfDay, systemNotify, todayISO, tone, uid, until,
@@ -55,7 +55,7 @@ function DayCard() {
     }
 
     return (
-        <section className="card dc" aria-label="Today">
+        <section className="card dc num-card" aria-label="Today">
             <div className="dc-text">
                 <p className="muted">{greeting}</p>
                 <h1>{now.toLocaleDateString(undefined, { weekday: 'long' })}</h1>
@@ -121,7 +121,7 @@ function StreakCard() {
     const level = stats.level
 
     return (
-        <section className="card st" aria-label="Streak and progress">
+        <section className="card st num-card" aria-label="Streak and progress">
             <div className="st-top">
                 <Flame lit={stats.streak > 0} />
                 <div>
@@ -589,14 +589,16 @@ function WeekBoard() {
                     <button className="btn sm" onClick={() => setShift({ from: today, ids: [] })} title="Pick todos from one day and move them to another day">Shift todos…</button>
                 </div>
             </div>
-            <div className="seg" role="group" aria-label="Filter by type">
+            <SlideSeg className="seg wk-filters" label="Filter by type">
                 <button className={'btn sm' + (filter === 'all' ? ' on' : '')} onClick={() => setFilter('all')}>All</button>
                 {TYPE_KEYS.map(k => (
-                    <button key={k} className={'btn sm' + (filter === k ? ' on' : '')} onClick={() => setFilter(filter === k ? 'all' : k)}>{TYPES[k].icon} {TYPES[k].label}</button>
+                    <button key={k} className={'btn sm' + (filter === k ? ' on' : '')} onClick={() => setFilter(filter === k ? 'all' : k)} aria-pressed={filter === k}>
+                        <span className="wk-ico" aria-hidden="true">{TYPES[k].icon}</span>{TYPES[k].label}
+                    </button>
                 ))}
                 <input id="wk-search" className="wk-search" type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search todos ( / )" aria-label="Search todos"
                     onKeyDown={e => { if (e.key === 'Escape') { setQuery(''); e.currentTarget.blur() } }} />
-            </div>
+            </SlideSeg>
             <p className="muted small wk-keys">Shortcuts: <kbd>n</kbd> new todo today · <kbd>/</kbd> search · <kbd>Space</kbd> start or pause the focus timer</p>
             <div className="wk-grid">
                 {DAYS.map((_, i) => {
@@ -821,7 +823,7 @@ function Pomodoro() {
     const [todos, , updateTodos] = useStore('todos', {})
     const [taskId, setTaskId] = useState('')
     // second tab: the study timer that used to live in the left rail
-    const [tab, setTab] = useState('focus')
+    const [tab, setTab] = useState('study')
     const { user } = useSyncState()
     const [run] = useStore('studyrun', {})
     const [study] = useStore('studygroup', STUDY_DEFAULT)
@@ -923,12 +925,12 @@ function Pomodoro() {
     }, [])
 
     return (
-        <section className="card side-card" aria-label="Focus and study timer">
+        <section className="card side-card num-card" aria-label="Focus and study timer">
             <div className="row">
-                <div className="seg" role="group" aria-label="Timer">
+                <SlideSeg label="Timer">
                     <button className={'btn sm' + (tab === 'focus' ? ' on' : '')} onClick={() => setTab('focus')} aria-pressed={tab === 'focus'}>Focus</button>
                     {!hideStudy && <button className={'btn sm' + (tab === 'study' ? ' on' : '')} onClick={() => setTab('study')} aria-pressed={tab === 'study'}>Study</button>}
-                </div>
+                </SlideSeg>
                 <span className="grow" />
                 <span className="small muted">{tab === 'study' ? `📚 ${studyStreak}d` : `🍅 ${sessions} today`}</span>
             </div>
@@ -1035,7 +1037,7 @@ const CSS = `
 .tick.now{stroke:var(--ac);animation:glow 1.6s ease-in-out infinite}
 .dc-pct{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:1px}
 .dc-pct b{font:600 19px var(--serif);font-variant-numeric:tabular-nums;line-height:1}
-.dc-pct span{font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--mu2)}
+.dc-pct>span{font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--mu2)}
 .dc-quote{grid-column:1/-1;margin:12px 0 0;padding-top:12px;border-top:1px solid var(--ln);display:flex;gap:6px;align-items:flex-start}
 .dc-quote blockquote{margin:0;flex:1;font:400 italic 14px/1.5 var(--serif);color:var(--mu)}
 
@@ -1045,7 +1047,7 @@ const CSS = `
 .flame{width:30px;height:38px;flex:none;filter:grayscale(1) opacity(.3)}
 .flame.lit{filter:none;animation:flicker 1.6s ease-in-out infinite;transform-origin:50% 100%}
 .st-num{font:500 13px var(--ui);color:var(--mu);display:flex;align-items:baseline;gap:5px;flex-wrap:wrap}
-.st-num b{font:600 30px/1 var(--serif);color:var(--tx)}
+.st-num b{font:600 30px/1 var(--serif);color:var(--tx);font-variant-numeric:tabular-nums}
 .st-top p{margin:2px 0 0;font-size:12px;line-height:1.4}
 .st-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
 .st-day{display:grid;justify-items:center;gap:3px}

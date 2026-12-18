@@ -28,7 +28,40 @@ export function Count({ value, decimals = 0, ms = 520 }) {
         return () => cancelAnimationFrame(raf.current)
     }, [target, ms])
 
-    // never show a negative zero while counting down to nothing
+    // never show a negative zero while counting down to nothing.
+    // No wrapper element: the number has to inherit the styling of whatever it sits in,
+    // and a span here was picking up rules meant for the label next to it.
     const out = target >= 0 ? Math.max(0, shown) : shown
-    return <span className="num">{out.toFixed(decimals)}</span>
+    return <>{out.toFixed(decimals)}</>
+}
+
+
+/* A segmented control whose active highlight slides to the newly chosen chip.
+   The pill is measured from the active button, so it follows any label width. */
+export function SlideSeg({ className = 'seg', label, children }) {
+    const ref = useRef(null)
+
+    useEffect(() => {
+        const el = ref.current
+        if (!el) return
+        const place = () => {
+            const on = el.querySelector('button.on')
+            if (!on) return
+            el.style.setProperty('--px', on.offsetLeft + 'px')
+            el.style.setProperty('--py', on.offsetTop + 'px')
+            el.style.setProperty('--pw', on.offsetWidth + 'px')
+            el.style.setProperty('--ph', on.offsetHeight + 'px')
+        }
+        place()
+        const ro = new ResizeObserver(place)
+        ro.observe(el)
+        return () => ro.disconnect()
+    })
+
+    return (
+        <div className={className + ' seg-slide'} role="group" aria-label={label} ref={ref}>
+            <i className="seg-pill" aria-hidden="true" />
+            {children}
+        </div>
+    )
 }

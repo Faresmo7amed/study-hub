@@ -5,7 +5,7 @@ export function SoundButton({ onClick }) {
     const [s] = useStore('sound', SOUND_DEFAULTS)
     return (
         <button className="icon-btn" onClick={onClick} title="Sound settings" aria-label={s.on ? 'Sound settings, sound is on' : 'Sound settings, sound is muted'}>
-            {s.on ? '🔊' : '🔇'}
+            <span className="tb-g" aria-hidden="true">{s.on ? '🔊' : '🔇'}</span>
         </button>
     )
 }

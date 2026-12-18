@@ -1938,7 +1938,7 @@ const CSS = `
 .rm-fill{fill:none;stroke:var(--ok);stroke-width:5;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .8s ease;filter:drop-shadow(0 0 5px var(--ok))}.rm-fill.on{stroke-dashoffset:0}
 .rm-sl{fill:none;stroke:var(--ln);stroke-width:2;stroke-dasharray:4 5}.rm-sl.on{stroke:var(--ok);stroke-dasharray:none;stroke-width:2.5}
 .rm-node{position:absolute;width:230px;background:var(--sf);border:1.5px solid var(--mu);border-radius:8px;padding:10px 12px;transition:border-color .2s,background .2s,opacity .2s,transform .15s,box-shadow .2s}
-.rm-node.s{width:180px;padding:8px 10px;border-radius:6px}
+.rm-node.s{width:196px;padding:8px 11px;border-radius:6px}
 /* every priority has its own colour: a tint inside, a coloured border, and a different border style as a second clue */
 .p-must{--pc:var(--c-must);border-width:2px;border-style:solid}
 .p-rec{--pc:var(--c-rec);border-width:1.5px;border-style:solid}
@@ -2019,7 +2019,7 @@ const CSS = `
 .rm-addfirst{position:absolute;left:0;width:100%;border:1.5px dashed var(--ln);border-radius:8px;background:none;color:var(--mu);padding:10px;cursor:pointer;font-size:13px}.rm-addfirst:hover{border-color:var(--ac);color:var(--ac)}
 .rm-node,.rm-th,.rm-addsub,.rm-addfirst,.rm-gate{box-sizing:border-box}
 .rm-node{position:absolute;height:132px;padding:8px 12px}
-.rm-node.s{height:56px;padding:7px 10px}
+.rm-node.s{height:74px;padding:8px 11px}
 .rm-node.sel{box-shadow:0 0 0 3px var(--ac)}
 .rm-node.pickable{cursor:crosshair}.rm-node.pickable:hover{box-shadow:0 0 0 3px var(--ac)}
 .rm-body{position:relative;height:100%;overflow:hidden;align-content:start;gap:2px}

@@ -37,14 +37,15 @@ export function toggleTodo(key, day, id, el) {
     const goal = getStore('settings', { dailyGoal: 3 }).dailyGoal || 3
     const dayList = getStore('todos', {})[key][day]
     const firstOfDay = !late && doneBefore === 0 && focusToday === 0
-    const reachedGoal = doneBefore + 1 === goal
+    // a late tick credits nothing, so it cannot reach a goal or clear a day that is already over
+    const reachedGoal = !late && doneBefore + 1 === goal
     if (firstOfDay) {
         const streak = computeStats(getStore('todos', {}), getStore('activity', {}), getStore('focus', {})).streak
         notify({ title: streak > 1 ? `${streak}-day streak` : 'Streak started', body: streak > 1 ? 'Keep the chain going.' : 'Come back tomorrow to make it two.', icon: '🔥' })
         play('streak')
     } else if (reachedGoal) {
         play('goal')
-    } else if (dayList.every(t => t.done)) {
+    } else if (!late && dayList.every(t => t.done)) {
         play('complete')
         reward({ icon: '🏁', title: 'Day cleared', body: 'Every todo of the day is done.', kind: 'goal' })
     } else if (['project', 'course', 'book'].includes(todo.type)) {
@@ -53,7 +54,7 @@ export function toggleTodo(key, day, id, el) {
         play('check')
     }
     if (reachedGoal) reward({ icon: '🎯', title: 'Daily goal reached', body: `${goal} todos done today.`, kind: 'goal' })
-    else if (!dayList.every(t => t.done)) reward({ icon: '✅', title: `+${xp} XP`, body: todo.text.slice(0, 40), kind: 'task' })
+    else if (late || !dayList.every(t => t.done)) reward({ icon: '✅', title: `+${xp} XP`, body: todo.text.slice(0, 40), kind: 'task' })
 }
 
 // Move yesterday's unfinished todos to today (they move, they are not copied). Handles the week boundary.

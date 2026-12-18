@@ -29,7 +29,7 @@
 
 export const SZ = {
     TW: 230, TH: 132, // topic box
-    SW: 180, SH: 56, // subtopic box
+    SW: 196, SH: 74, // subtopic box
     GATE: 54, // extra height under a topic that has a gate
     GAPY: 30, // vertical gap between two topics of a lane
     SUBGAP: 10, SUBCOLGAP: 14, SUBOFF: 46, // subtopic rows, columns, distance to the topic

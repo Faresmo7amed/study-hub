@@ -94,7 +94,7 @@ function TopBar({ page, go, onBackup, onAccount, onSound, onSettings, onPanels, 
                 <div className="app-right">
                     {perm === 'default' && (
                         <button className="btn sm app-desk" onClick={askPermission} title="Get system notifications for event reminders" aria-label="Enable alerts">
-                            <span aria-hidden="true">🔔</span><span className="app-lbl"> Enable alerts</span>
+                            <span className="tb-g" aria-hidden="true">🔔</span><span className="app-lbl"> Enable alerts</span>
                         </button>
                     )}
                     <span className="app-chip" title={`${stats.streak}-day streak. Best: ${stats.best}`}>
@@ -106,19 +106,19 @@ function TopBar({ page, go, onBackup, onAccount, onSound, onSettings, onPanels, 
                     </span>
                     <AccountButton onClick={onAccount} />
                     {fb.isAdmin(cloud.user) && cloud.access === 'approved' && (
-                        <button className="icon-btn app-desk" onClick={onAdmin} aria-label="Approve or remove accounts" title="Approve or remove accounts">👑</button>
+                        <button className="icon-btn app-desk" onClick={onAdmin} aria-label="Approve or remove accounts" title="Approve or remove accounts"><span className="tb-g" aria-hidden="true">👑</span></button>
                     )}
                     <button className="btn sm app-desk" onClick={onBackup} aria-label="Backup and restore" title={stale ? 'You have not backed up in over a week' : 'Backup and restore'}>
-                        <span aria-hidden="true">💾</span><span className="app-lbl"> Backup</span>{stale && <span className="app-dot" role="img" aria-label="Backup recommended" />}
+                        <span className="tb-g" aria-hidden="true">💾</span><span className="app-lbl"> Backup</span>{stale && <span className="app-dot" role="img" aria-label="Backup recommended" />}
                     </button>
                     <span className="app-desk"><SoundButton onClick={onSound} /></span>
-                    <button className="icon-btn app-desk" onClick={onSettings} aria-label="Settings" title="Settings">⚙️</button>
-                    <button className="icon-btn app-sheetbtn" onClick={onPanels} aria-label="Overview" title="Overview">◧</button>
-                    <button className="icon-btn app-railbtn" onClick={() => setUi({ ...ui, right: !ui.right })} aria-pressed={ui.right} aria-label="Toggle right sidebar" title="Toggle right sidebar">◨</button>
+                    <button className="icon-btn app-desk" onClick={onSettings} aria-label="Settings" title="Settings"><span className="tb-g" aria-hidden="true">⚙️</span></button>
+                    <button className="icon-btn app-sheetbtn" onClick={onPanels} aria-label="Overview" title="Overview"><span className="tb-g sym" aria-hidden="true">◧</span></button>
+                    <button className="icon-btn app-railbtn" onClick={() => setUi({ ...ui, right: !ui.right })} aria-pressed={ui.right} aria-label="Toggle right sidebar" title="Toggle right sidebar"><span className="tb-g sym" aria-hidden="true">◨</span></button>
                     <NotifBell />
-                    <button className="icon-btn app-desk" onClick={toggleTheme} aria-label="Switch theme" title="Switch theme">🌙</button>
+                    <button className="icon-btn app-desk" onClick={toggleTheme} aria-label="Switch theme" title="Switch theme"><span className="tb-g" aria-hidden="true">🌙</span></button>
                     <button className="icon-btn app-more" onClick={() => setMore(!more)} aria-label="More" aria-expanded={more} aria-haspopup="menu">
-                        ☰{stale && <span className="app-dot" aria-hidden="true" />}
+                        <span className="tb-g sym" aria-hidden="true">☰</span>{stale && <span className="app-dot" aria-hidden="true" />}
                     </button>
                 </div>
             </div>
@@ -510,7 +510,16 @@ const CSS = `
 .app-nav button:hover{color:var(--tx);background:var(--sf2)}
 .app-nav button.on{background:var(--sf2);color:var(--tx)}
 .app-right{margin-left:auto;display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;min-width:0}
-.app-chip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--ln);background:var(--sf);border-radius:var(--pill);
+/* Top bar: one square box for every icon button, and the glyph sits in its own square box so a
+   wide emoji or a narrow geometric shape can never push itself off centre. Centring is grid
+   place-items, never line-height or the text baseline. */
+.app-top{--tb:28px}
+.app-right .icon-btn{width:var(--tb);height:var(--tb);padding:0;line-height:1}
+.app-right .btn.sm{height:var(--tb)}
+.app-right .tb-g{display:grid;place-items:center;width:1em;height:1em;line-height:1;font-size:15px;
+    font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif}
+.app-right .tb-g.sym{font-family:system-ui,sans-serif;font-size:15px}
+.app-chip{display:inline-flex;align-items:center;gap:5px;font-variant-numeric:tabular-nums;border:1px solid var(--ln);background:var(--sf);border-radius:var(--pill);
     padding:0 9px;height:24px;font-weight:500;font-size:12px;white-space:nowrap;color:var(--tx2);font-variant-numeric:tabular-nums}
 .app-chip.lvl{gap:7px;color:var(--mu)}
 .app-chip.lvl i{display:block;width:32px;height:4px;border-radius:99px;background:var(--sf3);overflow:hidden}
