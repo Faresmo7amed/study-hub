@@ -10,8 +10,11 @@ import Roadmap from './Roadmap'
 import { AccountButton, AccountModal, CloudSync } from './Account'
 import { SoundButton, SoundModal } from './SoundSettings'
 import { play } from './sound'
+import { Count } from './motion'
 import StudyGroup, { StudyPublisher } from './StudyGroup'
 import { RAIL_CSS, RightRail } from './Rails'
+import { useNotifEngine } from './notifications'
+import { NotifBell, NotifIsland } from './NotificationUI'
 import { SETTINGS_EVENT, SettingsModal } from './Settings'
 import { useSyncState } from './sync'
 import AuthGate from './AuthGate'
@@ -37,6 +40,7 @@ const fromHash = () => {
 
 /* ---------- Top bar ---------- */
 function TopBar({ page, go, onBackup, onAccount, onSound, onSettings, onPanels, onAdmin }) {
+    useNotifEngine()
     const stats = useStats()
     const [meta] = useStore('meta', {})
     const now = useNow(60000)
@@ -94,10 +98,10 @@ function TopBar({ page, go, onBackup, onAccount, onSound, onSettings, onPanels, 
                         </button>
                     )}
                     <span className="app-chip" title={`${stats.streak}-day streak. Best: ${stats.best}`}>
-                        <span className={stats.streak > 0 ? 'flame-on' : ''}>🔥</span> {stats.streak}
+                        <span className={stats.streak > 0 ? 'flame-on' : ''}>🔥</span> <Count value={stats.streak} />
                     </span>
                     <span className="app-chip lvl" title={`${stats.level.into}/${stats.level.span} XP to the next level`}>
-                        Lv {stats.level.level}
+                        Lv <Count value={stats.level.level} />
                         <i><b style={{ width: stats.level.pct + '%' }} /></i>
                     </span>
                     <AccountButton onClick={onAccount} />
@@ -111,6 +115,7 @@ function TopBar({ page, go, onBackup, onAccount, onSound, onSettings, onPanels, 
                     <button className="icon-btn app-desk" onClick={onSettings} aria-label="Settings" title="Settings">⚙️</button>
                     <button className="icon-btn app-sheetbtn" onClick={onPanels} aria-label="Overview" title="Overview">◧</button>
                     <button className="icon-btn app-railbtn" onClick={() => setUi({ ...ui, right: !ui.right })} aria-pressed={ui.right} aria-label="Toggle right sidebar" title="Toggle right sidebar">◨</button>
+                    <NotifBell />
                     <button className="icon-btn app-desk" onClick={toggleTheme} aria-label="Switch theme" title="Switch theme">🌙</button>
                     <button className="icon-btn app-more" onClick={() => setMore(!more)} aria-label="More" aria-expanded={more} aria-haspopup="menu">
                         ☰{stale && <span className="app-dot" aria-hidden="true" />}
@@ -149,6 +154,7 @@ function TopBar({ page, go, onBackup, onAccount, onSound, onSettings, onPanels, 
                 </>,
                 document.body,
             )}
+            <NotifIsland />
         </header>
     )
 }

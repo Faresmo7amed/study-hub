@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Database from './Database'
 import { play } from './sound'
+import { Count } from './motion'
 import {
     BADGES, DAYS, MONTH_TIERS, STUDY_DEFAULT, TYPES, TYPE_KEYS, activeDaysIn, addDays, clamp, dayIndex, emptyWeek, hms, isHttp, iso, monthKey, monthLength, monthTrophies, tierState,
     normalizeUrl, notify, pad, parseISO, quoteOfDay, QUOTES, setStore, startOfDay, systemNotify, todayISO, tone, uid, until,
@@ -80,7 +81,7 @@ function DayCard() {
                     <circle cx="70" cy="70" r={R} fill="none" stroke="var(--ln)" strokeWidth="9" />
                     <circle cx="70" cy="70" r={R} className="dc-arc" strokeDasharray={C} strokeDashoffset={C * (1 - pct / 100)} />
                 </svg>
-                <div className="dc-pct"><b>{pct.toFixed(1)}%</b><span>of today</span></div>
+                <div className="dc-pct"><b><Count value={pct} decimals={1} />%</b><span>of today</span></div>
             </div>
             <figure className="dc-quote">
                 <blockquote key={quote} className="fadein">{quote}</blockquote>
@@ -124,7 +125,7 @@ function StreakCard() {
             <div className="st-top">
                 <Flame lit={stats.streak > 0} />
                 <div>
-                    <div className="st-num"><b>{stats.streak}</b> day{stats.streak === 1 ? '' : 's'}</div>
+                    <div className="st-num"><b><Count value={stats.streak} /></b> day{stats.streak === 1 ? '' : 's'}</div>
                     <p className="muted small">
                         {stats.streak === 0 ? 'Finish one todo or focus session to start a streak.' : `Best streak: ${stats.best} · ${stats.done} todos done in total`}
                     </p>
