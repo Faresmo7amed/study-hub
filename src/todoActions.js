@@ -7,16 +7,20 @@ export function toggleTodo(key, day, id, el) {
     if (!todo) return
     const nowDone = !todo.done
     const today = todayISO()
+    // A todo belongs to the day it sits on. A tick that lands after that day is over
+    // credits nothing: not the day it was due, and not the day the tick happened.
+    const late = iso(addDays(parseISO(key), day)) < today
     const doneBefore = getStore('activity', {})[today] || 0
     const focusToday = getStore('focus', {})[today] || 0
     setStore('todos', cur => ({
         ...cur,
-        [key]: cur[key].map((list, i) => (i !== day ? list : list.map(t => (t.id !== id ? t : { ...t, done: nowDone, doneOn: nowDone ? today : null })))),
+        [key]: cur[key].map((list, i) => (i !== day ? list : list.map(t => (t.id !== id ? t : { ...t, done: nowDone, doneOn: nowDone && !late ? today : null })))),
     }), {})
     setStore('activity', cur => {
         const next = { ...cur }
-        if (nowDone) next[today] = (next[today] || 0) + 1
-        else if (todo.doneOn) next[todo.doneOn] = Math.max(0, (next[todo.doneOn] || 1) - 1)
+        if (nowDone) {
+            if (!late) next[today] = (next[today] || 0) + 1
+        } else if (todo.doneOn) next[todo.doneOn] = Math.max(0, (next[todo.doneOn] || 1) - 1)
         return next
     }, {})
     if (nowDone && el) {
@@ -32,7 +36,7 @@ export function toggleTodo(key, day, id, el) {
     const xp = (TYPES[todo.type] || TYPES.task).xp
     const goal = getStore('settings', { dailyGoal: 3 }).dailyGoal || 3
     const dayList = getStore('todos', {})[key][day]
-    const firstOfDay = doneBefore === 0 && focusToday === 0
+    const firstOfDay = !late && doneBefore === 0 && focusToday === 0
     const reachedGoal = doneBefore + 1 === goal
     if (firstOfDay) {
         const streak = computeStats(getStore('todos', {}), getStore('activity', {}), getStore('focus', {})).streak

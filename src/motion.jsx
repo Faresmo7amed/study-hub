@@ -28,5 +28,7 @@ export function Count({ value, decimals = 0, ms = 520 }) {
         return () => cancelAnimationFrame(raf.current)
     }, [target, ms])
 
-    return <span className="num">{shown.toFixed(decimals)}</span>
+    // never show a negative zero while counting down to nothing
+    const out = target >= 0 ? Math.max(0, shown) : shown
+    return <span className="num">{out.toFixed(decimals)}</span>
 }

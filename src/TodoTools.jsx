@@ -4,7 +4,7 @@ import BlockEditor, { cleanBlocks, countTodos } from './BlockEditor'
 import {
     TYPES, TYPE_KEYS, addDays, dayIndex, emptyWeek, iso, isHttp, normalizeUrl, notify, parseISO, todayISO, useStore, weekStart,
 } from './shared'
-import { TODO_EVENT, findTodo, moveTodos } from './todoActions'
+import { TODO_EVENT, findTodo, moveTodos, toggleTodo } from './todoActions'
 import { play } from './sound'
 
 const longDay = k => parseISO(k).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' })
@@ -139,8 +139,9 @@ function DetailsModal({ id, onClose }) {
         <div className="modal-back td-back" onMouseDown={e => e.target === e.currentTarget && onClose()}>
             <div className="modal td-modal" role="dialog" aria-label="Todo details">
                 <div className="row" style={{ flexWrap: 'nowrap', alignItems: 'flex-start' }}>
+                    {/* Same path as the row's checkbox, so a tick counts the same wherever it is made */}
                     <input type="checkbox" checked={t.done} style={{ marginTop: 10 }} aria-label="Done"
-                        onChange={e => patch({ done: e.target.checked, doneOn: e.target.checked ? todayISO() : null })} />
+                        onChange={e => toggleTodo(hit.key, hit.day, id, e.currentTarget)} />
                     <input className="td-title-in" value={title} aria-label="Todo title" maxLength={200}
                         onChange={e => setTitle(e.target.value)} onBlur={() => { const v = title.trim(); if (v && v !== t.text) patch({ text: v }); else setTitle(t.text) }}
                         onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }} />
