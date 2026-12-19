@@ -1031,15 +1031,17 @@ const CSS = `
 .dash>.card,.dash-hero>.card,.dash-grid>.card,.side-card{animation:rise .3s both}
 
 /* ---------- today ---------- */
-.dc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 24px;padding:18px 20px;position:relative;overflow:hidden}
-.dc-text{display:grid;align-content:start;gap:2px}
+/* Greeting, day, date and the running clock stack on the left; the percentage ring sits on the
+   right, flush to the card's inset; the quote runs across the bottom. */
+.dc{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:start;gap:6px 16px;padding:18px 20px;position:relative;overflow:hidden}
+.dc-text{grid-column:1;grid-row:1;display:grid;align-content:start;gap:2px;min-width:0}
 .dc-text>p:first-child{margin:0;font-size:12.5px;letter-spacing:.02em;color:var(--mu2)}
 .dc h1{font-size:27px;line-height:1.15;margin:0}
 .dc-date{margin:0;font-size:13px;color:var(--mu)}
-.dc-clock{font:500 26px/1.2 var(--ui);font-variant-numeric:tabular-nums;letter-spacing:-.01em;margin:8px 0 0;color:var(--tx)}
+.dc-clock{margin:8px 0 0;font:500 26px/1.2 var(--ui);font-variant-numeric:tabular-nums;letter-spacing:-.01em;color:var(--tx)}
 .dc-meta{display:flex;gap:16px;flex-wrap:wrap;margin-top:4px;color:var(--mu2);font-size:12px}
 .dc-meta b{color:var(--tx2);font-weight:500;font-variant-numeric:tabular-nums}
-.dc-ring{position:relative;width:128px;height:128px;align-self:center}
+.dc-ring{grid-column:2;grid-row:1;justify-self:end;align-self:center;position:relative;width:128px;height:128px}
 .dc-ring svg{width:100%;height:100%}
 .dc-arc{fill:none;stroke:var(--ac);stroke-width:7;stroke-linecap:round;transform:rotate(-90deg);transform-origin:70px 70px;transition:stroke-dashoffset 1s linear}
 .tick{stroke:var(--ln);stroke-width:2;stroke-linecap:round}
@@ -1048,7 +1050,7 @@ const CSS = `
 .dc-pct{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:1px}
 .dc-pct b{font:600 19px var(--serif);font-variant-numeric:tabular-nums;line-height:1}
 .dc-pct>span{font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--mu2)}
-.dc-quote{grid-column:1/-1;margin:12px 0 0;padding-top:12px;border-top:1px solid var(--ln);display:flex;gap:6px;align-items:flex-start}
+.dc-quote{grid-column:1/-1;grid-row:2;margin:12px 0 0;padding-top:12px;border-top:1px solid var(--ln);display:flex;gap:6px;align-items:flex-start}
 .dc-quote blockquote{margin:0;flex:1;font:400 italic 14px/1.5 var(--serif);color:var(--mu)}
 
 /* ---------- streak ---------- */
@@ -1252,8 +1254,7 @@ const CSS = `
 .dash-jump{margin:0}
 }
 @media(max-width:700px){
-.dc{grid-template-columns:minmax(0,1fr)}
-.dc-ring{width:104px;height:104px;justify-self:start;margin-top:4px}
+.dc-ring{width:104px;height:104px;justify-self:end;margin-top:4px}
 .dc h1{font-size:24px}
 .ttl-tiers{grid-template-columns:repeat(3,minmax(0,1fr))}
 .wr-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -1295,12 +1296,12 @@ const CSS = `
 .dash-hero>.wr{grid-column:auto}
 }
 @container (min-width:616px){
-.dc{grid-template-columns:minmax(0,1fr);padding:14px 14px 12px;gap:8px}
+.dc{padding:14px 14px 12px;gap:6px 10px}
 .dc h1{font-size:22px}
 .dc-date{font-size:12px}
 .dc-clock{font-size:20px;margin-top:6px}
 .dc-meta{gap:10px;font-size:11.5px}
-.dc-ring{width:88px;height:88px;justify-self:start}
+.dc-ring{width:88px;height:88px;justify-self:end}
 .dc-pct b{font-size:16px}
 .dc-pct>span{font-size:9.5px}
 .dc-quote{margin-top:8px;padding-top:8px}
