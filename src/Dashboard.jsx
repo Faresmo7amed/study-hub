@@ -819,36 +819,6 @@ export function CalendarCard() {
     )
 }
 
-function Upcoming() {
-    const now = useNow(15000)
-    const [events] = useStore('events', [])
-    const list = events
-        .map(e => ({ ...e, at: new Date(`${e.date}T${e.time || '23:59'}`).getTime() }))
-        .filter(e => e.at >= now.getTime() && !e.done)
-        .sort((a, b) => a.at - b.at)
-        .slice(0, 5)
-
-    return (
-        <section className="card side-card" aria-label="Upcoming events">
-            <h3>Upcoming</h3>
-            {list.length === 0 && <p className="muted small">No upcoming events. Add one from the calendar and it will remind you.</p>}
-            <ul className="up-list">
-                {list.map(e => (
-                    <li key={e.id} style={{ '--c': tone(e.color) }}>
-                        <span className="cal-dot" />
-                        <div className="grow">
-                            <b>{e.title}</b>
-                            <p className="muted small">{parseISO(e.date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}{e.time ? ' · ' + e.time : ' · all day'}</p>
-                        </div>
-                        <span className="small up-in">{e.time ? until(e.at - now.getTime()) : e.date === iso(now) ? 'today' : ''}</span>
-                        <button className="icon-btn" onClick={() => removeEvent(e)} title="Delete event" aria-label={`Delete ${e.title}`}>×</button>
-                    </li>
-                ))}
-            </ul>
-        </section>
-    )
-}
-
 /* ============================================================
    Focus timer
    ============================================================ */
@@ -1033,9 +1003,6 @@ export default function Dashboard() {
             <div className="dash-pair">
                 <div id="section-activity" className="dash-fit"><Contributions /></div>
                 <TitleCard />
-            </div>
-            <div className="dash-tools">
-                <Upcoming />
             </div>
             <section id="section-database" className="dash-fit"><Database /></section>
         </div>
@@ -1252,10 +1219,7 @@ const CSS = `
 
 /* ---------- page layout rows ---------- */
 .dash-pair{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px;align-items:start}
-.dash-tools{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:stretch}
-.dash-tools>*{height:100%}
 @media(max-width:1100px){.dash-pair{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:760px){.dash-tools{grid-template-columns:minmax(0,1fr)}}
 
 /* one todo: title line, quiet actions, compact type pill */
 .td-title{display:flex;flex-wrap:wrap;gap:3px 5px;align-items:baseline;min-width:0}

@@ -108,7 +108,7 @@ export const RAIL_CSS = `
 .cal-day{border-top:1px solid var(--ln);padding-top:10px;display:grid;gap:7px}
 .cal-day .row{gap:6px}
 .cal-day h3{font-size:13px;font-family:var(--ui);font-weight:600}
-.cal-evlist,.up-list{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.cal-evlist{list-style:none;margin:0;padding:0;display:grid;gap:5px}
 .cal-evlist li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px;align-items:center;
     background:var(--sf2);border:1px solid var(--ln);border-left:2px solid var(--c);border-radius:7px;padding:6px 7px}
 .cal-evlist li>.grow{min-width:0;display:grid;gap:1px}
@@ -130,12 +130,6 @@ export const RAIL_CSS = `
 .cal-up-in{white-space:nowrap;font-size:11px;flex:0 0 auto}
 .cal-up .icon-btn{flex:0 0 auto;width:20px;height:20px;font-size:13px}
 .cal-g{display:inline-grid;place-items:center;width:13px;height:13px;border-radius:50%;margin-left:4px;font-size:8px;font-weight:700;background:#4285f4;color:#fff;vertical-align:middle}
-.up-list li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px;align-items:center;
-    background:var(--sf2);border:1px solid var(--ln);border-left:2px solid var(--c);border-radius:7px;padding:6px 8px}
-.up-list li>.grow{min-width:0;display:grid;gap:1px}
-.up-list li b{font-size:12.5px;font-weight:500;overflow-wrap:anywhere}
-.up-list li p{font-size:11px;margin:0}
-.up-in{color:var(--ac);font-weight:600;white-space:nowrap;font-size:11px}
 .ev-swatch{width:22px;height:22px;border-radius:50%;border:2px solid transparent;cursor:pointer;transition:transform .12s}
 .ev-swatch:hover{transform:scale(1.1)}
 .ev-swatch.on{border-color:var(--tx);box-shadow:0 0 0 2px var(--sf) inset}
