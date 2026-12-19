@@ -4,7 +4,17 @@
    It does not cache anything, so you always get the latest version of the app. */
 
 self.addEventListener('install', () => self.skipWaiting())
-self.addEventListener('activate', event => event.waitUntil(self.clients.claim()))
+// No cache of its own: this worker only shows notifications. Anything CacheStorage holds for
+// this origin is left over from an older build, so it is dropped before the new worker takes
+// control. That is what stops a new icon set or a new shell from being shadowed by stale bytes.
+// The worker's own bytes are the version: editing this file makes the browser install it.
+self.addEventListener('activate', event => event.waitUntil((async () => {
+    try {
+        const keys = await caches.keys()
+        await Promise.all(keys.map(k => caches.delete(k)))
+    } catch { /* CacheStorage not available */ }
+    await self.clients.claim()
+})()))
 
 self.addEventListener('notificationclick', event => {
     event.notification.close()
@@ -32,7 +42,7 @@ self.addEventListener('push', event => {
         const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
         if (all.some(c => c.visibilityState === 'visible')) return
         await self.registration.showNotification(data.title || 'Study Hub', {
-            body: data.body || '', tag: data.tag || undefined, icon: '/icon-192.png', badge: '/icon-192.png',
+            body: data.body || '', tag: data.tag || undefined, icon: '/icon-192-v2.png', badge: '/icon-192-v2.png',
             vibrate: [200, 100, 200], data: { url: data.url || '/#/dashboard' },
         })
     })())

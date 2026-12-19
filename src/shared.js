@@ -497,8 +497,8 @@ export async function systemNotify(title, body, opts = {}) {
         const options = {
             body: body || '',
             tag: opts.tag || undefined,
-            icon: '/icon-192.png',
-            badge: '/icon-192.png',
+            icon: '/icon-192-v2.png',
+            badge: '/icon-192-v2.png',
             requireInteraction: Boolean(opts.sticky),
             vibrate: [200, 100, 200],
             data: { url: opts.url || '/#/dashboard' },

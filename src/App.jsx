@@ -501,7 +501,7 @@ export default function App() {
 const CSS = `
 .app{min-height:100vh}
 .app-top{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--ln)}
-.app-top-in{max-width:none;margin:auto;padding:0 16px;display:flex;align-items:center;gap:18px;flex-wrap:wrap;min-height:52px}
+.app-top-in{max-width:none;margin:auto;padding:0 20px;display:flex;align-items:center;gap:18px;flex-wrap:wrap;min-height:52px}
 .app-brand{display:flex;align-items:center;gap:9px;font:600 16.5px var(--serif);color:var(--tx);text-decoration:none;letter-spacing:-.01em}
 .app-mark{display:grid;place-items:center;width:26px;height:26px;border-radius:7px;background:var(--ac);color:#fff;flex:none}
 .app-nav{display:flex;gap:1px}
@@ -551,7 +551,21 @@ const CSS = `
 @media(min-width:1400px){.rail.r{display:grid}}
 .sheet-back{align-items:end;padding:0}
 .sheet-modal{width:min(560px,100%);max-height:92vh;border-radius:18px 18px 0 0;display:grid;gap:14px;align-content:start}
+/* 901 to 1180: one row. The right cluster gives up its words, the pills lose their padding and the
+   gaps close up, so the bar fits beside the tabs instead of wrapping under them. */
+@media(max-width:1180px) and (min-width:901px){
+.app-top-in{gap:12px;flex-wrap:nowrap}
+.app-right{gap:4px;flex-wrap:nowrap}
+.app-lbl{display:none}
+.app-cloud.signedout .app-lbl{display:inline}
+.app-chip{padding:0 7px;gap:4px}
+.app-chip.lvl{gap:5px}
+.app-chip.lvl i{width:22px}
+.app-nav button{padding:5px 8px}
+.app-nav{min-width:0}
+}
 @media(max-width:900px){
+.app-top-in{padding:8px 12px}
 .app-desk{display:none!important}
 .app-more{display:inline-grid}
 .app-nav{order:3;flex:1 1 100%;padding-bottom:6px}

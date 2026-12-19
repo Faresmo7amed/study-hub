@@ -437,7 +437,7 @@ function DayColumn({ day, date, list, isToday, isPast, filter, query = '', onAdd
                 } catch {return null}
             }}>
             <div className="wk-col-head">
-                <h3>{DAYS[day]}</h3>
+                <h3><span className="dn-l">{DAYS[day]}</span><span className="dn-s">{DAYS[day].slice(0, 3)}</span></h3>
                 <span className="muted small">{fmtShort(date)}</span>
                 {list.length > 0 && <span className={'wk-count' + (done === list.length ? ' all' : '')}>{done === list.length ? '✓ ' : ''}{done}/{list.length}</span>}
             </div>
@@ -1117,16 +1117,26 @@ const CSS = `
 .wk-prog .bar{margin:0}
 .wk-head>.row{gap:4px}
 .wk-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding-bottom:6px}
-.wk-col{background:var(--sf2);border:1px solid var(--ln);border-radius:10px;padding:10px 10px 8px;display:flex;flex-direction:column;gap:8px;min-height:0;
+.wk-col{background:var(--sf2);border:1px solid var(--ln);border-radius:10px;padding:10px 10px 8px;display:flex;flex-direction:column;gap:8px;min-height:0;container-type:inline-size;
     transition:border-color .15s,background .15s}
 .wk-col.today{border-color:color-mix(in srgb,var(--ac) 55%,var(--ln));background:color-mix(in srgb,var(--ac) 4%,var(--sf2))}
 .wk-col.past h3{color:var(--mu)}
 .wk-col.over{border-style:dashed;border-color:var(--ac);background:var(--ac-soft)}
-.wk-col-head{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;padding-bottom:2px}
-.wk-col-head h3{font-size:13px;font-family:var(--ui);font-weight:600;letter-spacing:.01em;color:var(--tx2)}
+/* The day header is one line at every width: the name gives way first, the date and the
+   counter never wrap, so all seven columns keep the same header height. */
+.wk-col-head{display:flex;align-items:baseline;gap:6px;flex-wrap:nowrap;padding-bottom:2px;min-height:20px}
+.wk-col-head h3{font-size:13px;font-family:var(--ui);font-weight:600;letter-spacing:.01em;color:var(--tx2);
+    flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* A narrow column reads "Wed", not "Wednes...". The full name is swapped for the short one
+   before it would have to be cut, so nothing is ever truncated mid-word. */
+.wk-col-head h3 .dn-s{display:none}
+@container (max-width:170px){
+.wk-col-head h3 .dn-l{display:none}
+.wk-col-head h3 .dn-s{display:inline}
+}
 .wk-col.today .wk-col-head h3{color:var(--ac)}
-.wk-col-head .muted{font-size:11px}
-.wk-count{margin-left:auto;font-size:10.5px;font-weight:600;color:var(--mu2);background:var(--sf);border:1px solid var(--ln);border-radius:var(--pill);padding:0 6px;font-variant-numeric:tabular-nums}
+.wk-col-head .muted{font-size:11px;flex:0 0 auto;white-space:nowrap}
+.wk-count{margin-left:auto;flex:0 0 auto;white-space:nowrap;font-size:10.5px;font-weight:600;color:var(--mu2);background:var(--sf);border:1px solid var(--ln);border-radius:var(--pill);padding:0 6px;font-variant-numeric:tabular-nums}
 .wk-count.all{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 40%,var(--ln))}
 .wk-list{list-style:none;margin:0;padding:0;display:grid;gap:5px}
 .wk-empty{margin:2px 0;text-align:center;font-size:12px}
