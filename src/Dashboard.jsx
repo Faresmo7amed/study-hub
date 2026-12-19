@@ -8,7 +8,7 @@ import {
     normalizeUrl, notify, pad, parseISO, quoteOfDay, QUOTES, setStore, startOfDay, systemNotify, todayISO, tone, uid, until,
     useNow, useStats, useStore, weekStart, fmt12
 } from './shared'
-import { EVENT_COLORS, carryYesterday, openTodoDetails, removeEvent, toggleTodo, toggleEvent} from './todoActions'
+import { EVENT_COLORS, carryYesterday, moveTodos, openTodoDetails, removeEvent, toggleTodo, toggleEvent} from './todoActions'
 import { ShiftModal, detailsBadge } from './TodoTools'
 import { MAX_SESSION, STREAK_MIN, fmtMin, pauseSession, resumeSession, runActive, runElapsed, runRunning, saveMyGoal, startSession, stopSession, streakOf } from './StudyGroup'
 import { useSyncState } from './sync'
@@ -405,7 +405,7 @@ function TodoItem({ todo, day, onToggle, onEdit, onDelete, onDropOn, onShift, on
     )
 }
 
-function DayColumn({ day, date, list, isToday, isPast, filter, query = '', onAdd, onToggle, onEdit, onDelete, onMove, onShift, onDup }) {
+function DayColumn({ day, date, list, isToday, isPast, filter, query = '', onAdd, onToggle, onEdit, onDelete, onMove, onShift, onDup, onMoveDay }) {
     const [adding, setAdding] = useState(false)
     const [text, setText] = useState('')
     const [type, setType] = useState('task')
@@ -440,6 +440,16 @@ function DayColumn({ day, date, list, isToday, isPast, filter, query = '', onAdd
                 <h3><span className="dn-l">{DAYS[day]}</span><span className="dn-s">{DAYS[day].slice(0, 3)}</span></h3>
                 <span className="muted small">{fmtShort(date)}</span>
                 {list.length > 0 && <span className={'wk-count' + (done === list.length ? ' all' : '')}>{done === list.length ? '✓ ' : ''}{done}/{list.length}</span>}
+            </div>
+            <div className="wk-move">
+                <button type="button" className="wk-arrow" disabled={!list.length} onClick={() => onMoveDay(-1)}
+                    title="Move every todo of this day to the previous day" aria-label={`Move every ${DAYS[day]} todo to the previous day`}>
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M10 3.5 5.5 8 10 12.5" /></svg>
+                </button>
+                <button type="button" className="wk-arrow" disabled={!list.length} onClick={() => onMoveDay(1)}
+                    title="Move every todo of this day to the next day" aria-label={`Move every ${DAYS[day]} todo to the next day`}>
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M6 3.5 10.5 8 6 12.5" /></svg>
+                </button>
             </div>
             <ul className="wk-list">
                 {shown.map(t => (
@@ -529,6 +539,28 @@ function WeekBoard() {
         })
         play('move')
     }
+    // What it does: sends every todo of one day to the day before or after it.
+    // When to use it: from the two arrows under a day's name, when the whole day slips.
+    // The todos keep their id, type, link, details and done state. Crossing into the next or the
+    // previous week is allowed: those weeks are one tap away with the week arrows above.
+    const moveDay = (day, dir) => {
+        const fromDate = addDays(ws, day)
+        const toDate = addDays(fromDate, dir)
+        const ids = (week[day] || []).map(t => t.id)
+        if (!ids.length) return
+        const from = iso(fromDate)
+        const to = iso(toDate)
+        const n = moveTodos(from, ids, to)
+        if (!n) return
+        play('move')
+        const where = toDate.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })
+        notify({
+            title: `Moved ${n} todo${n > 1 ? 's' : ''} to ${where}`,
+            body: `${DAYS[day]} is empty now. The day's events did not move.`,
+            icon: '↔️',
+            actions: [{ label: 'Undo', onClick: () => { moveTodos(to, ids, from); play('undo') } }],
+        })
+    }
     const carryOver = () => {
         const prev = todos[iso(addDays(ws, -7))]
         let count = 0
@@ -607,7 +639,8 @@ function WeekBoard() {
                     return (
                         <DayColumn key={i} day={i} date={date} list={week[i]} filter={filter} query={query}
                             isToday={iso(date) === today} isPast={iso(date) < today}
-                            onAdd={add} onToggle={(day, id, el) => toggleTodo(key, day, id, el)} onEdit={edit} onDelete={remove} onMove={move} onDup={duplicate} onShift={(from, id) => setShift({ from, ids: [id] })} />
+                            onAdd={add} onToggle={(day, id, el) => toggleTodo(key, day, id, el)} onEdit={edit} onDelete={remove} onMove={move} onDup={duplicate} onShift={(from, id) => setShift({ from, ids: [id] })}
+                            onMoveDay={dir => moveDay(i, dir)} />
                     )
                 })}
             </div>
@@ -1147,6 +1180,14 @@ const CSS = `
 }
 .wk-col.today .wk-col-head h3{color:var(--ac)}
 .wk-col-head .muted{font-size:11px;flex:0 0 auto;white-space:nowrap}
+/* The two day arrows: same box as the other small controls, one stroke weight, 14px glyph. */
+.wk-move{display:flex;gap:4px;align-items:center;margin-top:-2px}
+.wk-arrow{width:22px;height:22px;padding:0;display:inline-grid;place-items:center;border:1px solid var(--ln);
+    background:var(--sf);border-radius:6px;color:var(--mu);cursor:pointer;transition:background .12s,color .12s,border-color .12s}
+.wk-arrow:hover:not(:disabled){color:var(--tx);background:var(--sf2);border-color:var(--ln2)}
+.wk-arrow:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+.wk-arrow:disabled{opacity:.38;cursor:not-allowed}
+.wk-arrow svg{width:14px;height:14px;display:block}
 .wk-count{margin-left:auto;flex:0 0 auto;white-space:nowrap;font-size:10.5px;font-weight:600;color:var(--mu2);background:var(--sf);border:1px solid var(--ln);border-radius:var(--pill);padding:0 6px;font-variant-numeric:tabular-nums}
 .wk-count.all{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 40%,var(--ln))}
 .wk-list{list-style:none;margin:0;padding:0;display:grid;gap:5px}
