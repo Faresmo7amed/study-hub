@@ -21,7 +21,7 @@ function RoadmapCard() {
     return (
         <section className="card rail-card">
             <h3>Roadmaps</h3>
-            <ul className="rail-rmlist">
+            <ul className="rail-up">
                 {list.slice(0, 5).map(r => (
                     <li key={r.id}>
                         <button className="rail-rm" onClick={() => openRoadmap(r.id)} title={`Open ${r.title}`}>
@@ -146,7 +146,7 @@ export const RAIL_CSS = `
 @media(max-width:1100px){.dash-hero,.dash-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:640px){
 .dash{padding:14px 12px 90px}
-.dc-ring{justify-self:start;width:104px;height:104px}
+.dc{grid-template-columns:1fr}.dc-ring{justify-self:start;width:104px;height:104px}
 .dc h1{font-size:23px}
 .ttl-tiers{grid-template-columns:repeat(3,minmax(0,1fr))}
 .wk-search{width:100%;margin-left:0}
@@ -161,10 +161,6 @@ export const RAIL_CSS = `
 .rail-link{all:unset;cursor:pointer;color:var(--ac);font-weight:500;font-size:12.5px}
 .rail-link:hover{text-decoration:underline;text-underline-offset:2px}
 .rail textarea{min-height:84px;font-size:13px}
-.rail-rmlist{list-style:none;margin:0;padding:0;display:grid;gap:9px}
-.rail-rmlist li{display:grid;gap:4px;min-width:0}
-/* One straight edge: no marker, the row spans the card, and the bar is the full width of it. */
-.rail-rmlist .bar{width:100%}
 .rail-quote{margin:0;font:400 italic 13.5px/1.5 var(--serif);color:var(--mu)}
 .rail-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .rail-days span{display:grid;place-items:center;height:21px;border-radius:6px;font-size:10.5px;font-weight:600;color:var(--mu2);background:var(--sf2);border:1px solid var(--ln)}
