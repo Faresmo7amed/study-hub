@@ -83,7 +83,7 @@ function TopBar({ page, go, onBackup, onAccount, onSound, onSettings, onPanels, 
                     <span className="app-mark" aria-hidden="true">
                         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M12 6.6C10 5.2 7.6 4.4 4.6 4.4v13.2c3 0 5.4.8 7.4 2.2 2-1.4 4.4-2.2 7.4-2.2V4.4c-3 0-5.4.8-7.4 2.2Z" /><path d="M12 6.6v13.2" /></svg>
                     </span>
-                    Study Hub
+                    <span className="app-word">Study Hub</span>
                 </a>
                 <nav className="app-nav" aria-label="Pages">
                     {PAGES.map(p => (
@@ -502,11 +502,15 @@ const CSS = `
 .app{min-height:100vh}
 .app-top{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--ln)}
 .app-top-in{max-width:none;margin:auto;padding:0 20px;display:flex;align-items:center;gap:18px;flex-wrap:wrap;min-height:52px}
-.app-brand{display:flex;align-items:center;gap:9px;font:600 16.5px var(--serif);color:var(--tx);text-decoration:none;letter-spacing:-.01em}
+.app-brand{display:flex;align-items:center;gap:9px;font:600 16.5px var(--serif);color:var(--tx);text-decoration:none;letter-spacing:-.01em;white-space:nowrap}
+.app-word{white-space:nowrap}
 .app-mark{display:grid;place-items:center;width:26px;height:26px;border-radius:7px;background:var(--ac);color:#fff;flex:none}
-.app-nav{display:flex;gap:1px}
+.app-nav{display:flex;gap:1px;flex:0 1 auto;min-width:0}
 .app-nav button{border:0;background:none;padding:5px 11px;border-radius:6px;cursor:pointer;color:var(--mu);font-size:13.5px;font-weight:500;
-    display:inline-flex;align-items:center;gap:6px;transition:background .12s,color .12s}
+    display:inline-flex;align-items:center;gap:6px;white-space:nowrap;transition:background .12s,color .12s;
+    /* A tab never shrinks. A nowrap label that shrinks below its own width paints over its
+       neighbour instead of ellipsing, so the squeeze is spent on the wordmark and the padding. */
+    flex:0 0 auto}
 .app-nav button>span{font-size:13px;opacity:.85}
 .app-nav button:hover{color:var(--tx);background:var(--sf2)}
 .app-nav button.on{background:var(--sf2);color:var(--tx)}
@@ -553,6 +557,11 @@ const CSS = `
 .sheet-modal{width:min(560px,100%);max-height:92vh;border-radius:18px 18px 0 0;display:grid;gap:14px;align-content:start}
 /* 901 to 1180: one row. The right cluster gives up its words, the pills lose their padding and the
    gaps close up, so the bar fits beside the tabs instead of wrapping under them. */
+/* Squeeze ladder for the bar: no word ever breaks. First the wordmark goes and the mark stays,
+   then the tab padding tightens (below), then the low-value icons move into the More menu (at 900). */
+@media(max-width:1080px){
+.app-word{display:none}
+}
 @media(max-width:1180px) and (min-width:901px){
 .app-top-in{gap:12px;flex-wrap:nowrap}
 .app-right{gap:4px;flex-wrap:nowrap}

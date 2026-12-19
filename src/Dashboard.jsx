@@ -1159,7 +1159,7 @@ const CSS = `
 .wk .seg{align-self:flex-start}
 
 /* one todo */
-.td{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:start;background:var(--sf);
+.td{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:start;background:var(--sf);container-type:inline-size;
     border:1px solid var(--ln);border-radius:8px;padding:7px 8px;cursor:grab;transition:border-color .12s,box-shadow .12s,background .12s}
 .td:hover{border-color:var(--ln2);box-shadow:0 1px 2px rgba(0,0,0,.04)}
 .td:active{cursor:grabbing}
@@ -1181,10 +1181,16 @@ const CSS = `
     cursor:pointer;width:auto;height:19px;line-height:17px;max-width:100%}
 .td-type:hover{border-color:color-mix(in srgb,var(--c) 45%,var(--ln))}
 .td-pomo{font-size:10.5px;color:var(--mu2);white-space:nowrap;font-variant-numeric:tabular-nums}
-.td-acts{display:flex;gap:0;align-items:center;margin-left:auto;opacity:0;transition:opacity .12s}
+/* The action row is right-aligned to the card's text inset and never crosses the border:
+   the buttons shrink in a narrow card instead of the row overflowing. */
+.td-acts{display:flex;gap:0;align-items:center;justify-content:flex-end;margin-left:auto;min-width:0;max-width:100%;flex-wrap:nowrap;opacity:0;transition:opacity .12s}
+@container (max-width:210px){
+.td-act{width:20px;height:20px}
+.td-act .td-ico{width:12px;height:12px}
+}
 .td:hover .td-acts,.td:focus-within .td-acts{opacity:1}
 @media(hover:none){.td-acts{opacity:1}}
-.td-act{width:24px;height:24px;display:grid;place-items:center;padding:0;border:1px solid transparent;border-radius:6px;
+.td-act{width:24px;height:24px;flex:0 0 auto;display:grid;place-items:center;padding:0;border:1px solid transparent;border-radius:6px;
     background:none;color:var(--mu2);cursor:pointer;transition:color .12s,background .12s,border-color .12s}
 .td-act:hover{color:var(--tx);background:var(--sf2);border-color:var(--ln)}
 .td-act:focus-visible{outline:2px solid var(--ac);outline-offset:1px;color:var(--tx)}
