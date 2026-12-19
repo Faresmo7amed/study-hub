@@ -1,7 +1,7 @@
 import PresenceCard from './PresenceSidebar'
 import { CalendarCard } from './Dashboard'
 import {
-    DAYS, addDays, iso, parseISO, quoteOfDay, until, useNow, useStats, useStore, weekStart
+    DAYS, addDays, iso, quoteOfDay, useNow, useStats, useStore, weekStart
 } from './shared'
 import { loadRoadmaps, nextUp, openRoadmap, roadmapList } from './Roadmap'
 import { Icon } from './Icons'
@@ -40,22 +40,16 @@ function RoadmapCard() {
     )
 }
 
-// What it does: shows streak, week progress, a mini calendar, upcoming events, roadmap progress, your links and a quote.
+// What it does: shows streak, week progress, a mini calendar (with the upcoming events under it), roadmap progress, your links and a quote.
 // When to use it: mounted once in App, on the right side. sheet=true shows it inside the phone panel.
 export function RightRail({ sheet = false }) {
     const now = useNow(30000)
     const stats = useStats()
-    const [events] = useStore('events', [])
     const [todos] = useStore('todos', {})
     const week = (todos[iso(weekStart(now))] || []).flat()
     const done = week.filter(t => t.done).length
     const lvl = stats.level
     const ws = weekStart(now)
-    const upcoming = events
-        .map(e => ({ ...e, at: new Date(`${e.date}T${e.time || '23:59'}`).getTime() }))
-        .filter(e => e.at >= now.getTime() && !e.done)
-        .sort((a, b) => a.at - b.at)
-        .slice(0, 3)
     const hideQuote = useHidden('quote')
 
     return (
@@ -78,18 +72,6 @@ export function RightRail({ sheet = false }) {
             </section>
             <CalendarCard />
             <PresenceCard />
-            <section className="card rail-card">
-                <h3>Upcoming</h3>
-                {!upcoming.length && <p className="muted small" style={{ margin: 0 }}>No upcoming events.</p>}
-                <ul className="rail-up">
-                    {upcoming.map(e => (
-                        <li key={e.id}>
-                            <b>{e.title}</b>
-                            <span className="small muted">{parseISO(e.date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}{e.time ? ` · ${e.time} · ${until(e.at - now.getTime())}` : ' · all day'}</span>
-                        </li>
-                    ))}
-                </ul>
-            </section>
             <RoadmapCard />
             {!hideQuote && <section className="card rail-card"><blockquote className="rail-quote">{quoteOfDay(now)}</blockquote></section>}
         </aside>
@@ -137,10 +119,16 @@ export const RAIL_CSS = `
 .cal-time{font-variant-numeric:tabular-nums;font-weight:600;font-size:11px;color:var(--mu)}
 .cal-evlist input[type=checkbox]{width:14px;height:14px}
 .cal-sub{margin:2px 0 0;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--mu2)}
-.cal-todos{list-style:none;margin:0;padding:0;display:grid;gap:3px}
-.cal-todos li{display:flex;gap:6px;align-items:center;padding:4px 6px;border-radius:6px;background:var(--sf2);font-size:12.5px}
-.cal-todos li.done .grow{text-decoration:line-through;color:var(--mu2)}
-.cal-todos .btn{height:20px;padding:0 5px;font-size:11px;color:var(--mu2)}
+/* Upcoming events, in the space the todos list used to take under the calendar */
+.cal-up{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.cal-up li{display:flex;gap:8px;align-items:center;padding:5px 7px;border-radius:7px;background:var(--sf2);
+    border:1px solid var(--ln);border-left:2px solid var(--c);font-size:12.5px}
+.cal-up-when{display:grid;gap:0;flex:0 0 auto;min-width:44px;font-variant-numeric:tabular-nums}
+.cal-up-when b{font-size:11.5px;font-weight:600;color:var(--tx2)}
+.cal-up-when small{font-size:10.5px;color:var(--mu2)}
+.cal-up-t{min-width:0;overflow-wrap:anywhere}
+.cal-up-in{white-space:nowrap;font-size:11px;flex:0 0 auto}
+.cal-up .icon-btn{flex:0 0 auto;width:20px;height:20px;font-size:13px}
 .cal-g{display:inline-grid;place-items:center;width:13px;height:13px;border-radius:50%;margin-left:4px;font-size:8px;font-weight:700;background:#4285f4;color:#fff;vertical-align:middle}
 .up-list li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px;align-items:center;
     background:var(--sf2);border:1px solid var(--ln);border-left:2px solid var(--c);border-radius:7px;padding:6px 8px}
@@ -173,8 +161,6 @@ export const RAIL_CSS = `
 .rail-link{all:unset;cursor:pointer;color:var(--ac);font-weight:500;font-size:12.5px}
 .rail-link:hover{text-decoration:underline;text-underline-offset:2px}
 .rail textarea{min-height:84px;font-size:13px}
-.rail-up{list-style:none;margin:0;padding:0;display:grid;gap:5px}
-.rail-up li{display:grid;gap:3px}
 .rail-quote{margin:0;font:400 italic 13.5px/1.5 var(--serif);color:var(--mu)}
 .rail-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .rail-days span{display:grid;place-items:center;height:21px;border-radius:6px;font-size:10.5px;font-weight:600;color:var(--mu2);background:var(--sf2);border:1px solid var(--ln)}

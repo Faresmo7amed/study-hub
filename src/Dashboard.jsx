@@ -698,9 +698,13 @@ export function CalendarCard() {
     const shift = n => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() + n, 1))
 
     const selDate = parseISO(selected)
-    const selWeek = todos[iso(weekStart(selDate))]
-    const selTodos = (selWeek ? selWeek[dayIndex(selDate)] : null) || []
     const selEvents = byDate[selected] || []
+    // The one upcoming list in the sidebar: the next few events from now on.
+    const upcoming = useMemo(() => events
+        .map(e => ({ ...e, at: new Date(`${e.date}T${e.time || '23:59'}`).getTime() }))
+        .filter(e => e.at >= now.getTime() && !e.done)
+        .sort((a, b) => a.at - b.at)
+        .slice(0, 4), [events, now])
     const newEvent = date => ({ title: '', date, time: '09:00', remind: 10, color: EVENT_COLORS[0], notes: '' })
 
     return (
@@ -745,7 +749,6 @@ export function CalendarCard() {
             <div className="cal-day">
                 <div className="row">
                     <h3 className="grow">{selDate.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</h3>
-                    <span className="small muted">{selTodos.length ? `${selTodos.filter(t => t.done).length}/${selTodos.length} todos done` : 'No todos planned'}</span>
                     <button className="btn sm" onClick={() => setModal(newEvent(selected))}>+ Event</button>
                 </div>
                 {selEvents.length === 0 && <p className="muted small">No events on this day.</p>}
@@ -762,20 +765,21 @@ export function CalendarCard() {
                         </li>
                     ))}
                 </ul>
-                {selTodos.length > 0 && (
-                    <>
-                        <h4 className="cal-sub">Todos</h4>
-                        <ul className="cal-todos">
-                            {selTodos.map(t => (
-                                <li key={t.id} className={t.done ? 'done' : ''}>
-                                    <input type="checkbox" checked={t.done} onChange={e => toggleTodo(iso(weekStart(selDate)), dayIndex(selDate), t.id, e.currentTarget)} aria-label={`Mark "${t.text}" as done`} />
-                                    <span className="grow">{(TYPES[t.type] || TYPES.task).icon} {t.text}</span>
-                                    <button className="btn sm ghost" onClick={() => openTodoDetails(t.id)}>Open</button>
-                                </li>
-                            ))}
-                        </ul>
-                    </>
-                )}
+                <h4 className="cal-sub">Upcoming</h4>
+                {upcoming.length === 0 && <p className="muted small" style={{ margin: 0 }}>No upcoming events. Add one and it will remind you.</p>}
+                <ul className="cal-up">
+                    {upcoming.map(e => (
+                        <li key={e.id} style={{ '--c': tone(e.color) }}>
+                            <span className="cal-up-when">
+                                <b>{parseISO(e.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</b>
+                                <small>{e.time ? fmt12(e.time) : 'all day'}</small>
+                            </span>
+                            <span className="grow cal-up-t">{e.title}</span>
+                            <span className="small muted cal-up-in">{until(e.at - now.getTime())}</span>
+                            <button className="icon-btn" onClick={() => removeEvent(e)} title="Delete event" aria-label={`Delete ${e.title}`}>×</button>
+                        </li>
+                    ))}
+                </ul>
             </div>
             {modal && <EventModal initial={modal} onClose={() => setModal(null)} />}
         </section>
@@ -978,9 +982,14 @@ export default function Dashboard() {
     return (
         <div className="dash">
             <style>{CSS}</style>
+            <div className="dash-top">
             <div className="dash-hero">
                 <DayCard />
                 <StreakCard />
+                <Pomodoro />
+                <MyGoalCard />
+                <WeeklyReview />
+            </div>
             </div>
             <nav className="dash-jump" aria-label="Jump to section">
                 <button className="btn sm ghost" onClick={() => jump('section-week')}>Week</button>
@@ -993,9 +1002,6 @@ export default function Dashboard() {
                 <TitleCard />
             </div>
             <div className="dash-tools">
-                <Pomodoro />
-                <MyGoalCard />
-                <WeeklyReview />
                 <Upcoming />
             </div>
             <section id="section-database" className="dash-fit"><Database /></section>
@@ -1010,7 +1016,10 @@ const CSS = `
    ============================================================ */
 .dash{max-width:none;margin:auto;padding:20px 20px 96px;display:grid;gap:16px;overflow-x:clip}
 .dash>*{min-width:0}
-.dash-hero{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px}
+/* The top row follows the width the dashboard actually has, so the same rule holds whether the
+   right rail is open or closed. One column, then two, then all five blocks side by side. */
+.dash-top{container-type:inline-size}
+.dash-hero{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:stretch}
 .dash-grid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}
 .dash-side{display:grid;gap:16px}
 .dash-fit{min-width:0;max-width:100%;overflow-x:auto;padding-bottom:20px;margin-bottom:-20px}
@@ -1200,9 +1209,8 @@ const CSS = `
 
 /* ---------- page layout rows ---------- */
 .dash-pair{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px;align-items:start}
-.dash-tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;align-items:stretch}
+.dash-tools{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:stretch}
 .dash-tools>*{height:100%}
-@media(max-width:1400px){.dash-tools{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:1100px){.dash-pair{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){.dash-tools{grid-template-columns:minmax(0,1fr)}}
 
@@ -1234,11 +1242,8 @@ const CSS = `
 .td-text{-webkit-line-clamp:4}
 .wk-empty{text-align:left;padding:4px 2px;border:0}
 }
-@media(max-width:1400px){
-.dash-tools{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
 @media(max-width:1100px){
-.dash-hero,.dash-grid,.dash-pair{grid-template-columns:minmax(0,1fr)}
+.dash-grid,.dash-pair{grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:900px){
 .dash{padding:14px 12px 88px;gap:14px}
@@ -1250,7 +1255,6 @@ const CSS = `
 .dc{grid-template-columns:minmax(0,1fr)}
 .dc-ring{width:104px;height:104px;justify-self:start;margin-top:4px}
 .dc h1{font-size:24px}
-.dash-tools{grid-template-columns:minmax(0,1fr)}
 .ttl-tiers{grid-template-columns:repeat(3,minmax(0,1fr))}
 .wr-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
@@ -1275,4 +1279,49 @@ const CSS = `
 .dc-meta{gap:10px;font-size:11.5px}
 .pomo-time{font-size:32px}
 }
+/* Column counts are chosen so no block ever drops under 300px. That is the width where the
+   Daily goal line stays on one line beside its label and the eleven badges stay on one row;
+   below it the row drops a column instead of squeezing the card. */
+@container (min-width:616px){
+.dash-hero{grid-template-columns:repeat(2,minmax(0,1fr))}
+.dash-hero>.wr{grid-column:1/-1}
+}
+@container (min-width:932px){
+.dash-hero{grid-template-columns:repeat(3,minmax(0,1fr))}
+.dash-hero>.wr{grid-column:span 2}
+}
+@container (min-width:1564px){
+.dash-hero{grid-template-columns:repeat(5,minmax(0,1fr))}
+.dash-hero>.wr{grid-column:auto}
+}
+@container (min-width:616px){
+.dc{grid-template-columns:minmax(0,1fr);padding:14px 14px 12px;gap:8px}
+.dc h1{font-size:22px}
+.dc-date{font-size:12px}
+.dc-clock{font-size:20px;margin-top:6px}
+.dc-meta{gap:10px;font-size:11.5px}
+.dc-ring{width:88px;height:88px;justify-self:start}
+.dc-pct b{font-size:16px}
+.dc-pct>span{font-size:9.5px}
+.dc-quote{margin-top:8px;padding-top:8px}
+.dc-quote blockquote{font-size:12.5px;line-height:1.45}
+.st{padding:14px;gap:10px}
+.st-top{gap:9px}
+.st-num b{font-size:24px}
+.st-top p{font-size:11.5px}
+.st-week{gap:3px}
+.st-day span{width:20px;height:20px}
+.st-day small{font-size:9.5px}
+.st-badges{gap:3px}
+.st-badge{width:21px;height:21px}
+.pomo-time{font-size:30px}
+.side-card{padding:14px;gap:8px}
+.wr-grid div{padding:6px 8px}
+.wr-grid b{font-size:14px}
+.wr-grid span{font-size:10.5px}
+.wr-bars{height:38px}
+/* A card header never breaks a word: it may drop to the longest word, never below it. */
+.side-card>.row>h3{min-width:min-content}
+}
+
 `
