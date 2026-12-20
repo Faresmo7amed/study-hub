@@ -519,8 +519,8 @@ const CSS = `
    wide emoji or a narrow geometric shape can never push itself off centre. Centring is grid
    place-items, never line-height or the text baseline. */
 .app-top{--tb:28px}
-.app-right .icon-btn{width:var(--tb);height:var(--tb);padding:0;line-height:1}
-.app-right .btn.sm{height:var(--tb)}
+.app-right .icon-btn{position:relative;width:var(--tb);height:var(--tb);padding:0;line-height:1}
+.app-right .btn.sm{position:relative;height:var(--tb)}
 .app-right .tb-g{display:grid;place-items:center;width:1em;height:1em;line-height:1;font-size:15px;
     font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif}
 .app-right .tb-g.sym{font-family:system-ui,sans-serif;font-size:15px}
@@ -530,7 +530,9 @@ const CSS = `
 .app-chip.lvl{gap:7px;color:var(--mu)}
 .app-chip.lvl i{display:block;width:32px;height:4px;border-radius:99px;background:var(--sf3);overflow:hidden}
 .app-chip.lvl b{display:block;height:100%;background:var(--ac);transition:width .5s}
-.app-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--wip);margin-left:5px}
+/* A corner badge on its button, never a second line under the icon. */
+.app-dot{position:absolute;top:-1px;right:-1px;width:6px;height:6px;border-radius:50%;background:var(--wip);
+    box-shadow:0 0 0 2px var(--bg)}
 .app-cloud.signedout{background:var(--ink);color:var(--ink-tx);border-color:var(--ink)}
 .app-cloud.synced{color:var(--ok)}
 .app-cloud.offline,.app-cloud.error{color:var(--wip)}

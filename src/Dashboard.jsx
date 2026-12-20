@@ -1120,13 +1120,15 @@ const CSS = `
 .side-card p.muted.small[style*="center"]{margin:0}
 
 /* ---------- week board ---------- */
-.wk{padding:16px;display:grid;gap:12px;container-type:inline-size}
-.wk-head{display:flex;gap:12px 20px;align-items:center;flex-wrap:wrap}
+.wk{padding:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;container-type:inline-size}
+.wk>*{min-width:0}
+.wk-head{display:flex;gap:12px 20px;align-items:center;flex-wrap:wrap;min-width:0}
+.wk-head>*{min-width:0}
 .wk-head h2{font-size:20px}
 .wk-head p{margin:1px 0 0;font-size:12px}
 .wk-prog{flex:1;min-width:180px;max-width:320px;display:grid;gap:4px}
 .wk-prog .bar{margin:0}
-.wk-head>.row{gap:4px}
+.wk-head>.row{gap:4px;flex-wrap:wrap}
 .wk-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding-bottom:6px}
 .wk-col{background:var(--sf2);border:1px solid var(--ln);border-radius:10px;padding:10px 10px 8px;display:flex;flex-direction:column;gap:8px;min-height:0;container-type:inline-size;
     transition:border-color .15s,background .15s}
@@ -1163,7 +1165,7 @@ const CSS = `
 .wk-new:hover{color:var(--tx)}
 .wk-add{display:grid;gap:5px;margin-top:auto}
 .wk-add input,.wk-add select{height:29px;font-size:13px}
-.wk-search{margin-left:auto;width:200px;height:25px;font-size:13px}
+.wk-search{margin-left:auto;flex:0 1 200px;min-width:0;max-width:100%;height:25px;font-size:13px}
 /* One height for the whole filter row: a chip and the search box are the same 25px box.
    The label is centred as a box (line-height 1, no baseline padding), and 25px leaves an even
    number of pixels above and below the 9px ink of a 12.5px label, so the gaps come out equal. */
@@ -1175,7 +1177,9 @@ const CSS = `
 .ttl-tier span svg{display:block;margin:0 auto}
 .wk-keys{margin:0;font-size:11.5px;color:var(--mu2)}
 .wk-keys kbd{font:500 10.5px var(--ui);padding:0 4px;border:1px solid var(--ln2);border-bottom-width:2px;border-radius:4px;background:var(--sf2)}
-.wk .seg{align-self:flex-start}
+/* The chips wrap rather than run past the card: the row is the widest thing in the card,
+   and a nowrap row of seven chips is what used to push the whole board sideways. */
+.wk .seg{align-self:flex-start;flex-wrap:wrap;min-width:0;max-width:100%}
 
 /* one todo */
 .td{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:start;background:var(--sf);container-type:inline-size;
@@ -1240,9 +1244,9 @@ const CSS = `
 }
 @container (max-width:719px){
 .wk-head{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
-.wk-head .seg{width:100%;max-width:100%;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:thin;padding-bottom:2px}
+.wk-head .seg{width:100%;max-width:100%;flex-wrap:wrap}
 .wk-search{margin-left:0;width:100%;max-width:100%}
-.wk-head .row{flex-wrap:wrap}
+
 .wk-col{padding:12px 12px 10px}
 .wk-col-head{gap:8px}
 .wk-col-head h3{font-size:14px}
@@ -1269,7 +1273,7 @@ const CSS = `
 .wk-head{gap:10px}
 .wk-head h2{font-size:18px}
 .wk-prog{max-width:none;min-width:100%}
-.wk .seg{flex-wrap:nowrap;overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
+.wk .seg{flex-wrap:wrap;max-width:100%}
 .wk .seg>.btn{flex:none}
 .wk-search{width:100%;margin-left:0}
 .wk-keys{display:none}
